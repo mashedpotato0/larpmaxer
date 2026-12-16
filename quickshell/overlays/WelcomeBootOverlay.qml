@@ -516,7 +516,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: parent.height + root.fs(12)
-                        text: root.typed("NEURAL-LINK OPERATING SYSTEM  //  v0.57.2  //  BUILD 0xC0FFEE", 1100, 2000) + ((Math.floor(root.tl / 260) % 2 === 0 && root.tl < 3900) ? "▌" : " ")
+                        text: root.typed("SINGULARITY OPERATING SYSTEM  //  v0.57.2  //  BUILD 0xC0FFEE", 1100, 2000) + ((Math.floor(root.tl / 260) % 2 === 0 && root.tl < 3900) ? "▌" : " ")
                         color: Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(13)
@@ -765,7 +765,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: -ring.radius * 0.34 - height
-                        text: "NEURAL.LINK"
+                        text: "SINGULARITY"
                         color: Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
