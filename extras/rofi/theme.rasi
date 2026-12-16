@@ -1,0 +1,40 @@
+
+
+* {
+    /* Base Colors */
+    background:                  #05080aF5;
+    foreground:                  #d8ffe4FF;
+
+    /* Normal Items */
+    normal-background:           rgba ( 0, 0, 0, 0 % );
+    normal-foreground:           @foreground;
+    alternate-normal-background: rgba ( 0, 0, 0, 0 % );
+    alternate-normal-foreground: @foreground;
+
+    /* Selected Items */
+    selected-normal-background:  #00ff41FF;
+    selected-normal-foreground:  #05080aFF;
+
+    /* Active Items (Apps currently running) */
+    active-background:           rgba ( 0, 0, 0, 0 % );
+    active-foreground:           #00f0ffFF;
+    alternate-active-background: rgba ( 0, 0, 0, 0 % );
+    alternate-active-foreground: @active-foreground;
+    selected-active-background:  @selected-normal-background;
+    selected-active-foreground:  @selected-normal-foreground;
+
+    /* Urgent Items */
+    urgent-background:           rgba ( 0, 0, 0, 0 % );
+    urgent-foreground:           #ff2a6dFF;
+    alternate-urgent-background: rgba ( 0, 0, 0, 0 % );
+    alternate-urgent-foreground: @urgent-foreground;
+    selected-urgent-background:  @urgent-foreground;
+    selected-urgent-foreground:  @background;
+
+    /* Borders and Separators */
+    border-color:                #00ff41AA;
+    separatorcolor:              #0e291dFF;
+    spacing:                     2;
+    background-color:            rgba ( 0, 0, 0, 0 % );
+}
+

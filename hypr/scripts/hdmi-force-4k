@@ -1,0 +1,48 @@
+#!/bin/bash
+# /usr/local/bin/hdmi-force-4k      (must be root-owned, run via sudo or systemd)
+#
+#   hdmi-force-4k [on]   re-apply the EDID override, then force the connector on (digital)
+#   hdmi-force-4k off    force the connector off
+#
+# Why: the HDMI port hangs off the NVIDIA GPU and never reports hotplug/EDID by itself,
+# so the connector has to be forced on and given a hand-made EDID. Writing "off" to the
+# connector drops that state; this script rebuilds all of it in one go.
+
+CONN=HDMI-A-1
+EDID=/usr/lib/firmware/edid/4k_tv.bin
+
+SYS=$(ls /sys/class/drm/card*-"$CONN"/status 2>/dev/null | head -n1)
+[ -z "$SYS" ] && { echo "no $CONN connector found" >&2; exit 2; }
+DIR=$(dirname "$SYS")
+N=${DIR##*/card}; N=${N%%-*}                       # card1-HDMI-A-1 -> 1
+DBG=/sys/kernel/debug/dri/$N/$CONN/edid_override
+
+apply_edid() {
+    if [ -f "$EDID" ] && [ -e "$DBG" ]; then
+        cat "$EDID" > "$DBG" || echo "warn: could not write $DBG" >&2
+    else
+        echo "warn: missing $EDID or $DBG" >&2
+    fi
+}
+
+case "${1:-on}" in
+    on)
+        apply_edid
+        echo detect > "$SYS"; sleep 0.5          # drop whatever stale forced state is left
+        apply_edid
+        echo on-digital > "$SYS"                 # NOT plain "on": that is what yields no/1024x768 modes
+        for _ in $(seq 24); do                   # wait up to ~6 s for the real modes to appear
+            grep -qE '^(1920x1080|3840x2160)' "$DIR/modes" 2>/dev/null && break
+            sleep 0.25
+        done
+        echo "status: $(cat "$SYS")"
+        echo "modes : $(tr '\n' ' ' < "$DIR/modes")"
+        grep -qE '^(1920x1080|3840x2160)' "$DIR/modes" || { echo "EDID modes did not appear" >&2; exit 1; }
+        ;;
+    off)
+        echo off > "$SYS"
+        ;;
+    *)
+        echo "usage: $0 [on|off]" >&2; exit 64
+        ;;
+esac
