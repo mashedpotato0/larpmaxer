@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import Quickshell
 
 // Desktop HUD layout: saved card positions, per-widget visibility toggles, graph zoom,
 // and SUPER+LMB grab state.
@@ -13,6 +14,21 @@ Item {
     readonly property var visibleMap: (SettingsService.values && SettingsService.values.hud_visible) ? SettingsService.values.hud_visible : ({})
     readonly property int windowIndex: (SettingsService.values && SettingsService.values.hud_window !== undefined) ? SettingsService.values.hud_window : 1
     readonly property bool welcomeSound: (SettingsService.values && SettingsService.values.welcome_sound !== undefined) ? SettingsService.values.welcome_sound : true
+
+    // shell + boot skin: "hacker" | "space" | "abyss"
+    readonly property var skinIds: ["hacker", "space", "abyss"]
+    readonly property string skin: {
+        const v = SettingsService.values ? SettingsService.values.skin : undefined;
+        return root.skinIds.indexOf(v) >= 0 ? v : "hacker";
+    }
+
+    function setSkin(id) {
+        if (root.skinIds.indexOf(id) < 0 || id === root.skin) return;
+        SettingsService.set("skin", id);
+        // swap wallpaper the same way the light/dark toggle does; the skin is passed
+        // explicitly because settings.json is written asynchronously
+        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/colr.sh", "--skin", id]);
+    }
 
     property bool grabbing: false
     signal grabStarted()

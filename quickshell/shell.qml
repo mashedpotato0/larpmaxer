@@ -68,7 +68,8 @@ ShellRoot {
 
     Process {
         id: bootAudioProc
-        command: ["pw-play", root.welcomeSoundDir + "boot_master.wav"]
+        command: ["pw-play", root.welcomeSoundDir + (HudLayout.skin === "space" ? "singularity_boot.wav"
+            : (HudLayout.skin === "abyss" ? "abyss_boot.wav" : "boot_master.wav"))]
         onExited: root._welcomeSoundPlaying = false
     }
 
@@ -251,7 +252,7 @@ ShellRoot {
                 targetScreen: screenScope.modelData
             }
 
-            WelcomeBootOverlay {
+            WelcomeSkins {
                 id: welcomeOverlay
                 targetScreen: screenScope.modelData
                 onFinished: root.stopWelcomeAudio(false)

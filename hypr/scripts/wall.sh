@@ -20,14 +20,21 @@ if [ "$1" == "--startup" ]; then
     VARIANT="dark"
     [ "$MODE" = "light" ] && VARIANT="light"
 
-    "$PY_BIN" "$SCRIPT_DIR/gen_circuit_wall.py" --mode both --out-dir "$WALLPAPER_DIR" >/dev/null 2>&1 || true
+    SKIN=$(jq -r '.skin // "hacker"' "$HOME/.config/quickshell/settings.json" 2>/dev/null)
+    case "$SKIN" in
+        space) PREFIX="blackhole"; GEN="gen_blackhole_wall.py" ;;
+        abyss) PREFIX="submarine"; GEN="gen_submarine_wall.py" ;;
+        *)     PREFIX="circuit";   GEN="gen_circuit_wall.py" ;;
+    esac
+
+    "$PY_BIN" "$SCRIPT_DIR/$GEN" --mode both --out-dir "$WALLPAPER_DIR" >/dev/null 2>&1 || true
 
     if [ -f "$CONF_FILE" ]; then
         LAST_WALL=$(grep '^\$wall =' "$CONF_FILE" | cut -d'=' -f2 | xargs)
     fi
 
-    if [ -z "$LAST_WALL" ] || [ ! -f "$LAST_WALL" ] || [[ "$(basename "$LAST_WALL")" == circuit_* ]]; then
-        LAST_WALL="$WALLPAPER_DIR/circuit_${VARIANT}.png"
+    if [ -z "$LAST_WALL" ] || [ ! -f "$LAST_WALL" ] || [[ "$(basename "$LAST_WALL")" =~ ^(circuit|blackhole|submarine)_ ]]; then
+        LAST_WALL="$WALLPAPER_DIR/${PREFIX}_${VARIANT}.png"
     fi
 
     if [ -f "$LAST_WALL" ]; then

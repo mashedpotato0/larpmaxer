@@ -235,6 +235,23 @@ PanelWindow {
             anchors.fill: parent
             opacity: root.ph(0, 500) * (1.0 - root.ph(5600, 5950))
 
+            // warp starfield: stars stream out from the centre, driven by the timeline
+            Repeater {
+                model: 140
+                Rectangle {
+                    readonly property real ang: root.rnd(index + 3) * 6.283185307
+                    readonly property real life: (root.rnd(index + 71) + root.tl * (0.00008 + 0.00016 * root.rnd(index + 19)) * (1 + root.corrupt)) % 1.0
+                    readonly property real dist: life * life * Math.max(stage.width, stage.height) * 0.75
+                    x: stage.width / 2 + Math.cos(ang) * dist
+                    y: stage.height * 0.55 + Math.sin(ang) * dist
+                    width: 1 + life * (6 + root.corrupt * 40)
+                    height: life > 0.6 ? 2 : 1
+                    rotation: ang * 57.29578
+                    color: index % 7 === 0 ? Theme.accentYellow : "#ffffff"
+                    opacity: life
+                }
+            }
+
             // static spacetime micro-grid
             Repeater {
                 model: Math.ceil(stage.width / 64) + 1

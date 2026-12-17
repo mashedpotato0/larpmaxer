@@ -35,18 +35,35 @@ WALLPAPER_DIR = os.path.expanduser("~/.config/hypr/wallpapers")
 GEN_CIRCUIT_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen_circuit_wall.py")
 
 
-def ensure_circuit_wallpaper(is_dark=True):
+SKIN_WALLS = {
+    "hacker": ("circuit", "gen_circuit_wall.py"),
+    "space": ("blackhole", "gen_blackhole_wall.py"),
+    "abyss": ("submarine", "gen_submarine_wall.py"),
+}
+
+
+def current_skin():
+    try:
+        with open(os.path.expanduser("~/.config/quickshell/settings.json")) as f:
+            skin = json.load(f).get("skin")
+    except Exception:
+        skin = None
+    return skin if skin in SKIN_WALLS else "hacker"
+
+
+def ensure_skin_wallpaper(skin, is_dark=True):
     os.makedirs(WALLPAPER_DIR, exist_ok=True)
     variant = "dark" if is_dark else "light"
-    target = os.path.join(WALLPAPER_DIR, f"circuit_{variant}.png")
-    if os.path.exists(GEN_CIRCUIT_SCRIPT):
-        try:
-            subprocess.run(
-                [sys.executable, GEN_CIRCUIT_SCRIPT, "--mode", variant, "--out-dir", WALLPAPER_DIR],
-                check=False,
-            )
-        except Exception as e:
-            print(f"Warning: circuit wallpaper generator failed: {e}")
+    prefix, script = SKIN_WALLS[skin]
+    target = os.path.join(WALLPAPER_DIR, f"{prefix}_{variant}.png")
+    script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), script)
+    try:
+        subprocess.run(
+            [sys.executable, script_path, "--mode", variant, "--out-dir", WALLPAPER_DIR],
+            check=False,
+        )
+    except Exception as e:
+        print(f"Warning: {script} failed: {e}")
     return target
 
 
@@ -1081,7 +1098,15 @@ if __name__ == "__main__":
 
     # parse arguments
     toggled = False
-    for arg in sys.argv[1:]:
+    skin = current_skin()
+    skin_changed = False
+    args = iter(sys.argv[1:])
+    for arg in args:
+        if arg == "--skin":
+            requested = next(args, "")
+            if requested in SKIN_WALLS:
+                skin, skin_changed = requested, True
+            continue
         if arg == "--toggle":
             mode = "light" if mode in ["cyberdeck", "dark"] else "cyberdeck"
             toggled = True
@@ -1101,11 +1126,12 @@ if __name__ == "__main__":
 
     is_dark_mode = (mode != "light")
 
-    # Ensure resolution-matched circuit wallpaper and update hyprpaper.conf on mode toggle or when circuit wall is active
+    # Swap to the skin's wallpaper on skin change, mode toggle, or when a generated wall is active
     cur_wall = get_wallpaper_path(HYPRPAPER_CONF)
-    using_circuit = (not cur_wall) or (not os.path.exists(cur_wall)) or os.path.basename(cur_wall).startswith("circuit_")
-    if not wp_path and (toggled or using_circuit or mode in ["cyberdeck", "light"]):
-        wp_path = ensure_circuit_wallpaper(is_dark=is_dark_mode)
+    prefixes = tuple(prefix + "_" for prefix, _ in SKIN_WALLS.values())
+    using_generated = (not cur_wall) or (not os.path.exists(cur_wall)) or os.path.basename(cur_wall).startswith(prefixes)
+    if not wp_path and (skin_changed or toggled or using_generated or mode in ["cyberdeck", "light"]):
+        wp_path = ensure_skin_wallpaper(skin, is_dark=is_dark_mode)
         write_hyprpaper_conf(wp_path)
     elif not wp_path:
         wp_path = cur_wall

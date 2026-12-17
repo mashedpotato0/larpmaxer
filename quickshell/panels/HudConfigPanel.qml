@@ -75,6 +75,47 @@ GlassCard {
             color: Theme.border
         }
 
+        // skin selector: recolours the shell and picks the boot animation
+        Item {
+            width: parent.width
+            height: 26
+
+            Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: "// SKIN"
+                color: Theme.accentCyan
+                font.family: Theme.fontMono
+                font.pixelSize: Theme.fontSizeTiny
+                font.weight: Font.Bold
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Repeater {
+                    model: HudLayout.skinIds
+
+                    IconButton {
+                        required property string modelData
+                        text: modelData.toUpperCase()
+                        active: HudLayout.skin === modelData
+                        implicitWidth: 78
+                        implicitHeight: 24
+                        onClicked: HudLayout.setSkin(modelData)
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: Theme.border
+        }
+
         // quick presets row
         Row {
             width: parent.width
