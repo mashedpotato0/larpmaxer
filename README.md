@@ -11,7 +11,7 @@ A skinnable, shader-enhanced Hyprland and Quickshell desktop environment for Arc
 > To adjust for your monitor, edit the `hl.monitor` block in `~/.config/hypr/hyprland.lua` and run `hyprctl reload`. You can also pass `--width` and `--height` to `./install.sh` when generating procedural wallpapers.
 >
 > **Light Mode**
-> Light mode is still experimental and will be worked on later.
+> is still experimental and will be worked on later.
 ---
 
 ## Overview
@@ -133,6 +133,7 @@ Companion configs in `extras/` (`kitty`, `rofi`, `fontconfig`, `wireplumber`, `*
 ### Core Navigation
 | Shortcut | Action |
 | --- | --- |
+| `Super + .` | Open all-Keybinds pannel |
 | `Super` (tap) | Toggle Rofi application launcher |
 | `Super + T` | Open Kitty terminal |
 | `Super + Q` / `Super + C` | Close active window |
