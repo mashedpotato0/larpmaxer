@@ -92,7 +92,7 @@ PanelWindow {
                         Row {
                             width: parent.width
                             Text {
-                                text: "[" + (modelData.appName || "SYS").toUpperCase() + "]"
+                                text: "[" + (modelData.appName || Lingo.s.sys).toUpperCase() + "]"
                                 color: (modelData.urgency === 2) ? Theme.accentRed : Theme.accentCyan
                                 font.family: Theme.fontMono
                                 font.pixelSize: Theme.fontSizeTiny

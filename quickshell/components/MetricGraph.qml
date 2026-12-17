@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import "../theme"
+import "../services"
 
 // Desktop telemetry card: glitching numeric readout over a glowing live graph.
 // Feed it arrays (oldest -> newest) in seriesA / optional seriesB.
@@ -163,7 +164,7 @@ Rectangle {
     Component.onCompleted: root._applyPower()
 
     // ---- frame: reticles + comets --------------------------------------------------------------
-    readonly property real reticle: 7 + 6 * Theme.pulse(2, root.bootDelay / 700.0)
+    readonly property real reticle: Lingo.fx.reticles ? 7 + 6 * Theme.pulse(2, root.bootDelay / 700.0) : 0
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: root.reticle; height: 2; color: root.colorA; z: 5 }
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 2; height: root.reticle; color: root.colorA; z: 5 }
     Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: root.reticle; height: 2; color: Theme.accentCyan; z: 5 }
@@ -266,7 +267,7 @@ Rectangle {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.scrubbing ? ("-" + root.scrubSecondsAgo.toFixed(1) + "s") : (root.paused ? "HELD" : root.status)
+                text: root.scrubbing ? ("-" + root.scrubSecondsAgo.toFixed(1) + "s") : (root.paused ? Lingo.s.held : root.status)
                 color: root.paused ? Theme.accentYellow : root.statusColor
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
@@ -289,7 +290,7 @@ Rectangle {
         Text {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: ma.containsMouse && !root.scrubbing ? "CLICK:HOLD  WHEEL:ZOOM" : root.subLeft
+            text: ma.containsMouse && !root.scrubbing ? Lingo.s.graphHint : root.subLeft
             color: ma.containsMouse && !root.scrubbing ? Theme.accentCyan : Theme.fgSubtle
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny

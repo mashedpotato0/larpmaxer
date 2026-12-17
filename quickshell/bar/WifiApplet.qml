@@ -32,9 +32,9 @@ Rectangle {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: {
-                if (!NetworkService.wifiEnabled) return "NET:OFF";
-                if (!NetworkService.isConnected) return "OFFLINE";
-                let s = NetworkService.activeSsid || "LINK";
+                if (!NetworkService.wifiEnabled) return Lingo.s.netOff;
+                if (!NetworkService.isConnected) return Lingo.s.offline;
+                let s = NetworkService.activeSsid || Lingo.s.link;
                 if (s.length > 7) return s.substring(0, 6) + ".";
                 return s;
             }

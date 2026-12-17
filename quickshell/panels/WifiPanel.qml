@@ -38,7 +38,7 @@ GlassCard {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[NET.IF // WLAN_SCAN]"
+                    text: Lingo.s.wifiTitle
                     color: Theme.accentGreen
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeRegular
@@ -95,7 +95,7 @@ GlassCard {
                     spacing: 2
 
                     Text {
-                        text: NetworkService.wifiEnabled ? (NetworkService.isConnected ? NetworkService.activeSsid : "NO_CARRIER") : "RF_DISABLED"
+                        text: NetworkService.wifiEnabled ? (NetworkService.isConnected ? NetworkService.activeSsid : Lingo.s.noCarrier) : Lingo.s.rfOff
                         color: Theme.fg
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeSmall
@@ -103,7 +103,7 @@ GlassCard {
                     }
 
                     Text {
-                        text: NetworkService.wifiEnabled ? (NetworkService.isConnected ? (NetworkService.activeType === "wifi" ? "LINK://802.11" : "LINK://ETH0") : "SELECT_AP_BELOW") : "RADIO_POWER_OFF"
+                        text: NetworkService.wifiEnabled ? (NetworkService.isConnected ? (NetworkService.activeType === "wifi" ? Lingo.s.link80211 : Lingo.s.linkEth) : Lingo.s.selectAp) : Lingo.s.radioOff
                         color: Theme.fgMuted
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeTiny
@@ -115,7 +115,7 @@ GlassCard {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: NetworkService.wifiEnabled ? "[DOWN]" : "[UP]"
+                text: NetworkService.wifiEnabled ? Lingo.s.down : Lingo.s.upBtn
                 implicitHeight: 26
                 onClicked: NetworkService.toggleWifi()
             }
@@ -123,7 +123,7 @@ GlassCard {
 
         Text {
             visible: NetworkService.wifiEnabled
-            text: "// DETECTED_NODES (" + NetworkService.wifiNetworks.length + ")"
+            text: Lingo.s.nodes + NetworkService.wifiNetworks.length + ")"
             color: Theme.fgMuted
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny
@@ -172,7 +172,7 @@ GlassCard {
                             }
 
                             Text {
-                                text: (modelData.security || "OPEN") + " | RSSI:" + modelData.signal + "%"
+                                text: (modelData.security || Lingo.s.open) + Lingo.s.rssi + modelData.signal + "%"
                                 color: Theme.fgMuted
                                 font.family: Theme.fontMono
                                 font.pixelSize: 9
@@ -184,7 +184,7 @@ GlassCard {
                         anchors.right: parent.right
                         anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.inUse ? "ACTIVE" : "LINK"
+                        text: modelData.inUse ? Lingo.s.active : Lingo.s.link
                         implicitHeight: 22
                         onClicked: {
                             if (!modelData.inUse) {
@@ -231,7 +231,7 @@ GlassCard {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[EXEC // NMTUI_CONSOLE]"
+                    text: Lingo.s.nmtui
                     color: Theme.accentCyan
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny

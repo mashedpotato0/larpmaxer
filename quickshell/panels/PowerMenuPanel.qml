@@ -25,7 +25,7 @@ GlassCard {
             Text {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[SYS.PWR // SESSION]"
+                text: Lingo.s.pwrTitle
                 color: Theme.accentGreen
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeMedium
@@ -53,7 +53,7 @@ GlassCard {
             width: parent.width
             height: 34
             iconName: "lock"
-            text: "[LOCK_NODE]"
+            text: Lingo.s.pLock
             onClicked: {
                 SystemInfoService.lockSession();
                 PanelManager.close();
@@ -64,7 +64,7 @@ GlassCard {
             width: parent.width
             height: 34
             iconName: "moon"
-            text: "[SUSPEND_RAM]"
+            text: Lingo.s.pSusp
             onClicked: {
                 SystemInfoService.suspend();
                 PanelManager.close();
@@ -75,7 +75,7 @@ GlassCard {
             width: parent.width
             height: 34
             iconName: "reboot"
-            text: "[WARM_REBOOT]"
+            text: Lingo.s.pReboot
             onClicked: {
                 SystemInfoService.reboot();
                 PanelManager.close();
@@ -86,7 +86,7 @@ GlassCard {
             width: parent.width
             height: 34
             iconName: "power"
-            text: "[HALT_KERNEL]"
+            text: Lingo.s.pHalt
             iconColor: Theme.accentRed
             onClicked: {
                 SystemInfoService.poweroff();

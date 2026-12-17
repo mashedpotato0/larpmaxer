@@ -37,7 +37,7 @@ GlassCard {
                 spacing: 2
 
                 Text {
-                    text: "[SYS.TIME // CLR:LVL-5]"
+                    text: Lingo.s.calTitle
                     color: Theme.accentYellow
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny
@@ -86,7 +86,7 @@ GlassCard {
                 spacing: 10
 
                 Text {
-                    text: "EP:" + root.epochSec
+                    text: Lingo.s.epoch + root.epochSec
                     color: Theme.fgSubtle
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny
@@ -101,7 +101,7 @@ GlassCard {
                 }
 
                 Text {
-                    text: "UP:" + SystemInfoService.uptimeLabel
+                    text: Lingo.s.up + SystemInfoService.uptimeLabel
                     color: Theme.accentGreen
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny
@@ -209,7 +209,7 @@ GlassCard {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
-                        text: "PWR:" + SystemInfoService.batteryPercentage + "%"
+                        text: Lingo.s.pwr + SystemInfoService.batteryPercentage + "%"
                         color: Theme.fg
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeTiny
@@ -236,7 +236,7 @@ GlassCard {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
-                        text: SystemInfoService.networkConnected ? "NET:ONLINE" : "NET:DOWN"
+                        text: SystemInfoService.networkConnected ? Lingo.s.netOn : Lingo.s.netDown
                         color: Theme.fg
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeTiny

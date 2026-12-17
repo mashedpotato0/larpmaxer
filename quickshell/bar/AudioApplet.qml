@@ -30,7 +30,7 @@ Rectangle {
         Text {
             id: volText
             anchors.verticalCenter: parent.verticalCenter
-            text: AudioService.muted ? "MUTE" : (AudioService.volumePercent + "%")
+            text: AudioService.muted ? Lingo.s.mute : (AudioService.volumePercent + "%")
             color: AudioService.muted ? Theme.accentRed : Theme.fg
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny

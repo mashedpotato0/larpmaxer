@@ -219,3 +219,20 @@ The installer will:
 
 4. **Launch Hyprland**:
    Log in through your display manager (e.g., `ly`, `sddm`, `gdm`) or run `Hyprland` from a TTY.
+
+## Skins (`quickshell/lingo.json`)
+
+Pick a skin in the `Super + Alt + N` panel. Each entry under `skins` holds:
+
+| Block | What it controls |
+| --- | --- |
+| `meta` | button label, wallpaper prefix and generator, boot overlay, boot sound |
+| `palette` | `dark` / `light` colors (omit to use the wallpaper colors) |
+| `fx` | `style` (`crt`, `warp`, `dive`), corner radius, scramble and falling glyphs |
+| `hypr` | window, layer and workspace animations |
+| `text` | every UI, lock screen and notification string |
+| `boot` | boot screen lines |
+
+**Adding a skin:** copy an entry, rename its key and edit it. Missing `text`, `fx`, `hypr` and `meta` keys fall back to `hacker`.
+A new wallpaper generator, boot sound or boot animation is a separate file. A new boot animation also needs registering in `overlays/WelcomeSkins.qml`.
+If you reuse a boot overlay, your `boot` keys override its owner's lines.

@@ -15,7 +15,7 @@ Rectangle {
     property bool powered: true
     property int bootDelay: 0
     property int mode: 0
-    readonly property var modeNames: ["BARS", "MIRROR", "CURVE"]
+    readonly property var modeNames: Lingo.s.vizModes
 
     readonly property var bars: AudioVisualizer.bars
     readonly property var peaks: AudioVisualizer.peaks
@@ -27,10 +27,10 @@ Rectangle {
         const active = [];
         for (let i = 0; i < list.length; i++) {
             if (list[i].playbackState === MprisPlaybackState.Playing) {
-                active.push(list[i].trackTitle || list[i].identity || "MEDIA");
+                active.push(list[i].trackTitle || list[i].identity || Lingo.s.media);
             }
         }
-        return active.length > 0 ? active.join(" + ") : "SYSTEM AUDIO";
+        return active.length > 0 ? active.join(" + ") : Lingo.s.sysAudio;
     }
 
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
@@ -110,7 +110,7 @@ Rectangle {
     Component.onCompleted: root._applyPower()
 
     // frame
-    readonly property real reticle: 7 + 6 * Theme.pulse(2, 0.2)
+    readonly property real reticle: Lingo.fx.reticles ? 7 + 6 * Theme.pulse(2, 0.2) : 0
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: root.reticle; height: 2; color: root.accent; z: 5 }
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 2; height: root.reticle; color: root.accent; z: 5 }
     Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: root.reticle; height: 2; color: Theme.accentCyan; z: 5 }
@@ -150,7 +150,7 @@ Rectangle {
         Text {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: "[AUDIO.SPECTRUM]"
+            text: Lingo.s.specTitle
             color: Theme.accentCyan
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny
@@ -159,7 +159,7 @@ Rectangle {
         Text {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: "[" + root.modeNames[root.mode] + "]  " + root.n + "CH"
+            text: "[" + root.modeNames[root.mode] + "]  " + root.n + Lingo.s.channels
             color: Theme.fgSubtle
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny
@@ -292,7 +292,7 @@ Rectangle {
         Text {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: ma.containsMouse ? "CLICK:MODE  WHEEL:GAIN" : (AudioVisualizer.cavaAvailable ? "GAIN x" + AudioVisualizer.gain.toFixed(1) : "INSTALL cava FOR LIVE DATA")
+            text: ma.containsMouse ? Lingo.s.vizHint : (AudioVisualizer.cavaAvailable ? Lingo.s.gain + AudioVisualizer.gain.toFixed(1) : Lingo.s.cavaMissing)
             color: ma.containsMouse ? Theme.accentCyan : (AudioVisualizer.cavaAvailable ? Theme.fgSubtle : Theme.accentYellow)
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny
@@ -300,7 +300,7 @@ Rectangle {
         Text {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: root.hoverBand ? Math.round(root.bars[root.hoverIdx] * 100) + "%" : "BASS " + Math.round(AudioVisualizer.bass * 100)
+            text: root.hoverBand ? Math.round(root.bars[root.hoverIdx] * 100) + "%" : Lingo.s.bass + Math.round(AudioVisualizer.bass * 100)
             color: Theme.fgSubtle
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny

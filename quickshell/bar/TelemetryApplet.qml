@@ -41,7 +41,7 @@ Rectangle {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: "CPU:" + SystemInfoService.cpuUsage + "%[" + root.cpuHex + "]"
+            text: Lingo.s.cpu + SystemInfoService.cpuUsage + "%[" + root.cpuHex + "]"
             color: root.cpuColor
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny
@@ -75,7 +75,7 @@ Rectangle {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: "MEM:" + SystemInfoService.ramPercent + "%"
+            text: Lingo.s.mem + SystemInfoService.ramPercent + "%"
             color: root.memColor
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny

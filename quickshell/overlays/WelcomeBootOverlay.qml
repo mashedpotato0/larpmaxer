@@ -42,7 +42,8 @@ PanelWindow {
     property real tl: 0
 
     readonly property real u: Math.max(0.7, Math.min(stage.width / 1600, stage.height / 900))
-    readonly property string opUser: (Quickshell.env("USER") || "OPERATOR").toUpperCase()
+    readonly property var boot: Lingo.bootText("hacker", "WelcomeBootOverlay")
+    readonly property string opUser: (Quickshell.env("USER") || root.boot.b001).toUpperCase()
 
     function startSequence() {
         tlAnim.stop();
@@ -145,24 +146,24 @@ PanelWindow {
     ]
 
     readonly property var logLines: [
-        { k: "OK",   m: "BOOT_SEQ // CYBERDECK v0.57.2 [STEALTH_MODE]" },
-        { k: "OK",   m: "KERNEL_HOOK 0x0000..0x7FFF INJECTED" },
-        { k: "OK",   m: "PROXY_CHAIN // 7_NODES_ACTIVE [TOR_ROUTED]" },
-        { k: "..",   m: "PACKET_SNIFFER: HANDSHAKE_INTERCEPTED" },
-        { k: "WARN", m: "IDS_EVASION: HEURISTIC_SCAN_DETECTED" },
-        { k: "WARN", m: "ICE_BREAKER: FIREWALL_COUNTERMEASURE_ACTIVE" },
-        { k: "WARN", m: "VPN_TUNNEL: LATENCY_SPIKE // PACKET_DROP" },
-        { k: "ERR",  m: "NODE 0x01..0x05 // BLACKLIST_TRACE_INITIATED" },
-        { k: "ERR",  m: "BUFFER_OVERFLOW: PAYLOAD_0x4F_EXECUTED" },
-        { k: "..",   m: "BRUTEFORCE_HASH: 89% // ROOT_SHELL_OPEN" },
-        { k: "ERR",  m: "CPU:" + SystemInfoService.cpuUsage + "% GPU:" + SystemInfoService.gpuUsage + "% MEM:" + SystemInfoService.ramPercent + "% TEMP:99C" },
-        { k: "ERR",  m: "ZERO_DAY_EXPLOIT // PRIVILEGE_ESCALATION_OK" },
-        { k: "ERR",  m: "UPLINK: " + (SystemInfoService.networkConnected ? "DARKNET_RELAY" : "AIRGAPPED") },
-        { k: "..",   m: "L0AD1NG TH3M3: GH0ST_1N_TH3_SH3LL" },
-        { k: "CRIT", m: "TR4C3_R0UT3: 0R1G1N_IP_C0MPR0M1S3D" },
-        { k: "CRIT", m: "SYST3M_L0CKD0WN: W H O _ A M _ I" },
-        { k: "CRIT", m: "US3R_" + root.opUser + "_ACCESS_R3V0K3D" },
-        { k: "NULL", m: "0x000000 // Y O U _ H A V E _ B E E N _ P W N E D" }
+        { k: "OK",   m: root.boot.b002 },
+        { k: "OK",   m: root.boot.b003 },
+        { k: "OK",   m: root.boot.b004 },
+        { k: "..",   m: root.boot.b005 },
+        { k: "WARN", m: root.boot.b006 },
+        { k: "WARN", m: root.boot.b007 },
+        { k: "WARN", m: root.boot.b008 },
+        { k: "ERR",  m: root.boot.b009 },
+        { k: "ERR",  m: root.boot.b010 },
+        { k: "..",   m: root.boot.b011 },
+        { k: "ERR",  m: root.boot.b012 + SystemInfoService.cpuUsage + root.boot.b013 + SystemInfoService.gpuUsage + root.boot.b014 + SystemInfoService.ramPercent + root.boot.b015 },
+        { k: "ERR",  m: root.boot.b016 },
+        { k: "ERR",  m: root.boot.b017 + (SystemInfoService.networkConnected ? root.boot.b018 : root.boot.b019) },
+        { k: "..",   m: root.boot.b020 },
+        { k: "CRIT", m: root.boot.b021 },
+        { k: "CRIT", m: root.boot.b022 },
+        { k: "CRIT", m: root.boot.b023 + root.opUser + root.boot.b024 },
+        { k: "NULL", m: root.boot.b025 }
     ]
 
     function logColor(k) {
@@ -174,7 +175,7 @@ PanelWindow {
     }
 
     // diagnostics rows
-    readonly property var diagLabels: ["HASH.RATE", "ICE.BREAK", "HEAP.OVF", "THERM.DIE", "PKT.SNIFF", "TRACE.TTL"]
+    readonly property var diagLabels: [root.boot.b026, root.boot.b027, root.boot.b028, root.boot.b029, root.boot.b030, root.boot.b031]
     function diagReal(i) {
         if (i === 0) return SystemInfoService.cpuUsage / 100;
         if (i === 1) return SystemInfoService.gpuUsage / 100;
@@ -185,8 +186,8 @@ PanelWindow {
     }
     function diagText(i) {
         if (i === 0) return root.trace > 0.85 ? "4.8 TH/s" : SystemInfoService.cpuUsage + "%";
-        if (i === 1) return root.trace > 0.80 ? "BYPASSED" : SystemInfoService.gpuUsage + "%";
-        if (i === 2) return root.trace > 0.75 ? "0x4F_PWN" : SystemInfoService.ramPercent + "%";
+        if (i === 1) return root.trace > 0.80 ? root.boot.b032 : SystemInfoService.gpuUsage + "%";
+        if (i === 2) return root.trace > 0.75 ? root.boot.b033 : SystemInfoService.ramPercent + "%";
         if (i === 3) return root.trace > 0.65 ? "99°C" : SystemInfoService.cpuTemp + "C";
         if (i === 4) return SystemInfoService.netRxText;
         return root.trace > 0.75 ? "0.04s" : SystemInfoService.uptimeLabel;
@@ -202,12 +203,12 @@ PanelWindow {
     }
 
     readonly property string stageText: {
-        if (root.loadP >= 0.999) return "UID=0(ROOT) GID=0(ROOT) // SHELL_ACTIVE";
-            if (root.loadP < 0.2) return "SPOOFING MAC // ROUTING TOR ONION...";
-                if (root.loadP < 0.4) return "PROBING KERNEL SYSCALL TABLE...";
-                if (root.loadP < 0.6) return "CRACKING ICE LAYER [0x01..0x07]...";
-                if (root.loadP < 0.8) return "1NJ3CT1NG SH3LLC0D3 // H34P_SPR4Y...";
-                    return "EV4D1NG TR4C3 // ESC4L4T1NG PR1VS...";
+        if (root.loadP >= 0.999) return root.boot.b034;
+            if (root.loadP < 0.2) return root.boot.b035;
+                if (root.loadP < 0.4) return root.boot.b036;
+                if (root.loadP < 0.6) return root.boot.b037;
+                if (root.loadP < 0.8) return root.boot.b038;
+                    return root.boot.b039;
     }
 
     // stage
@@ -376,7 +377,7 @@ PanelWindow {
                     x: stage.width * 0.045
                     y: stage.height * 0.04
                     opacity: root.ph(300, 600)
-                    text: (root.trace > 0.65 ? "IDS.ALERT // TR4C3_ACT1V3 // H0P_0x07\nT+ " : "NET.INFIL // CYBERDECK_OS // PROXY_0x07\nT+ ")
+                    text: (root.trace > 0.65 ? root.boot.b040 : root.boot.b041)
                     + (root.tl / 1000).toFixed(3) + "s"
                     color: root.trace > 0.65 ? Theme.accentRed : Theme.accentCyan
                     lineHeight: 1.25
@@ -391,7 +392,7 @@ PanelWindow {
                     opacity: root.ph(300, 600)
                     horizontalAlignment: Text.AlignRight
                     text: Qt.formatDateTime(new Date(), "yyyy-MM-dd  HH:mm:ss") + "\n"
-                    + (root.trace > 0.65 ? "SPOOF_FAIL // ORIGIN_EXPOSED" : "MASK 127.0.0.1 // PORT 31337")
+                    + (root.trace > 0.65 ? root.boot.b042 : root.boot.b043)
                     color: root.trace > 0.65 ? Theme.accentRed : Theme.accentYellow
                     lineHeight: 1.25
                     font.family: Theme.fontMono
@@ -404,8 +405,8 @@ PanelWindow {
                     anchors.bottomMargin: stage.height * 0.04
                     opacity: root.ph(300, 600)
                     text: root.trace > 0.65
-                    ? "FIREWALL ICE_BREAKER  //  COUNTERMEASURE_TRIPPED"
-                    : "TUNNEL " + (SystemInfoService.networkConnected ? "TOR_7_HOP_ACTIVE" : "OFFLINE_SANDBOX") + "  //  CIPHER: CHACHA20-POLY1305"
+                    ? root.boot.b044
+                    : root.boot.b045 + (SystemInfoService.networkConnected ? root.boot.b046 : root.boot.b047) + root.boot.b048
                     color: root.trace > 0.65 ? Theme.accentRed : Theme.fgMuted
                     font.family: Theme.fontMono
                     font.pixelSize: root.fs(11)
@@ -427,7 +428,7 @@ PanelWindow {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.trace > 0.7 ? "KILL_SW  [CLICK TO WIPE]" : "REC  [CLICK TO SKIP]"
+                        text: root.trace > 0.7 ? root.boot.b049 : root.boot.b050
                         color: Theme.fgMuted
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -473,7 +474,7 @@ PanelWindow {
                     readonly property real e: root.outExpo(root.ph(480, 1050))
                     readonly property real burst: (root.tl > 1150 && (Math.floor(root.tl / 85) % 27 === 0)) ? (0.20 + root.trace * 0.22) : (root.trace * 0.04)
                     readonly property real amt: (1.0 - e) + burst
-                    readonly property string word: root.trace > 0.85 ? "R00TK1T_0x4F" : (root.trace > 0.62 ? "1NTRUS10N" : "CYBERDECK")
+                    readonly property string word: root.trace > 0.85 ? root.boot.b051 : (root.trace > 0.62 ? root.boot.b052 : root.boot.b053)
 
                     Text {
                         id: titleMeasure
@@ -548,8 +549,8 @@ PanelWindow {
                         y: parent.height + root.fs(12)
                         text: root.typed(
                             root.trace > 0.72
-                            ? "KERNEL_SPACE_COMPROMISED  //  UID=0  //  NO_LOGS_LEFT"
-                            : "BLACK_ICE_BREACH_SUITE  //  v0.57.2  //  PAYLOAD 0xDEADBEEF",
+                            ? root.boot.b054
+                            : root.boot.b055,
                             1100, 2000
                         ) + ((Math.floor(root.tl / 260) % 2 === 0 && root.tl < 3900) ? "▌" : " ")
                         color: root.trace > 0.72 ? Theme.accentRed : Theme.accentCyan
@@ -582,7 +583,7 @@ PanelWindow {
                     Text {
                         x: root.fs(10)
                         y: root.fs(8)
-                        text: root.trace > 0.7 ? "[ROOT.SH]  /dev/kmem/inject" : "[EXPLOIT.LOG]  /tmp/.tty_sock"
+                        text: root.trace > 0.7 ? root.boot.b056 : root.boot.b057
                         color: root.trace > 0.7 ? Theme.accentRed : Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -647,7 +648,7 @@ PanelWindow {
                     Text {
                         x: root.fs(10)
                         y: root.fs(8)
-                        text: root.trace > 0.7 ? "[IDS.WARN]  TRACE_LOCKED" : "[ICE.DIAG]  BREACH_METRICS"
+                        text: root.trace > 0.7 ? root.boot.b058 : root.boot.b059
                         color: root.trace > 0.7 ? Theme.accentRed : Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -801,7 +802,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: -ring.radius * 0.34 - height
-                        text: root.trace > 0.75 ? "ROOT SHELL" : "PAYLOAD"
+                        text: root.trace > 0.75 ? root.boot.b060 : root.boot.b061
                         color: root.trace > 0.65 ? Theme.accentYellow : Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -820,7 +821,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: ring.radius * 0.30
-                        text: root.loadP >= 0.999 ? "PWNED" : (root.trace > 0.6 ? "ESCALATING" : "INJECTING")
+                        text: root.loadP >= 0.999 ? root.boot.b062 : (root.trace > 0.6 ? root.boot.b063 : root.boot.b064)
                         color: root.loadP >= 0.999 ? Theme.accentRed : Theme.accentYellow
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -842,7 +843,7 @@ PanelWindow {
 
                     Text {
                         anchors.left: parent.left
-                        text: root.trace > 0.7 ? "PRIVILEGE_ESCALATION" : "ICE_PENETRATION"
+                        text: root.trace > 0.7 ? root.boot.b065 : root.boot.b066
                         color: Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -917,7 +918,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             anchors.horizontalCenterOffset: -banner.split
-                            text: "ROOT COMPROMISED"
+                            text: root.boot.b067
                             color: Theme.accentCyan
                             opacity: 0.80
                             font.family: Theme.fontMono
@@ -928,7 +929,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             anchors.horizontalCenterOffset: banner.split
-                            text: "ROOT COMPROMISED"
+                            text: root.boot.b067
                             color: Theme.accentGreen
                             opacity: 0.80
                             font.family: Theme.fontMono
@@ -938,7 +939,7 @@ PanelWindow {
                         }
                         Text {
                             anchors.centerIn: parent
-                            text: "ROOT COMPROMISED"
+                            text: root.boot.b067
                             color: Theme.accentRed
                             font.family: Theme.fontMono
                             font.pixelSize: root.fs(38)
@@ -950,7 +951,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.fs(62)
-                        text: root.typed("GHOST_IN_THE_SHELL // " + root.opUser, 4300, 4950) + ((Math.floor(root.tl / 260) % 2 === 0) ? "▌" : " ")
+                        text: root.typed(root.boot.b068 + root.opUser, 4300, 4950) + ((Math.floor(root.tl / 260) % 2 === 0) ? "▌" : " ")
                         color: Theme.accentGreen
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(20)
@@ -960,7 +961,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.fs(94)
-                        text: root.typed("UID=0(ROOT)  //  BACKDOOR 0x" + (4096 + root.opUser.length * 977).toString(16).toUpperCase() + "  //  ZERO TRACES REMAINING", 4700, 5400)
+                        text: root.typed(root.boot.b069 + (4096 + root.opUser.length * 977).toString(16).toUpperCase() + root.boot.b070, 4700, 5400)
                         color: Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)

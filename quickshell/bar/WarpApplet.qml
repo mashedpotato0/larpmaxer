@@ -66,7 +66,7 @@ Rectangle {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: root.isConnected ? "WARP" : (root.isInstalled ? "WARP: Off" : "WARP")
+            text: root.isConnected ? Lingo.s.warp : (root.isInstalled ? Lingo.s.warpOff : Lingo.s.warp)
             color: root.isConnected ? Theme.accentPeach : Theme.fgMuted
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeSmall
@@ -87,9 +87,9 @@ Rectangle {
                 return;
             }
             if (root.isConnected) {
-                Quickshell.execDetached(["bash", "-c", "warp-cli disconnect && notify-send 'Cloudflare WARP' 'Disconnected'"]);
+                Quickshell.execDetached(["bash", "-c", "warp-cli disconnect && notify-send 'Cloudflare WARP' \"$1\"", "sh", Lingo.s.warpDown]);
             } else {
-                Quickshell.execDetached(["bash", "-c", "warp-cli connect && notify-send 'Cloudflare WARP' 'Connecting...'"]);
+                Quickshell.execDetached(["bash", "-c", "warp-cli connect && notify-send 'Cloudflare WARP' \"$1\"", "sh", Lingo.s.warpUp]);
             }
             statusProc.running = false;
             statusProc.running = true;

@@ -32,7 +32,7 @@ Rectangle {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: NotificationService.unreadCount > 0 ? NotificationService.unreadCount.toString() : (NotificationService.dndEnabled ? "DND" : "0")
+            text: NotificationService.unreadCount > 0 ? NotificationService.unreadCount.toString() : (NotificationService.dndEnabled ? Lingo.s.dndShort : "0")
             color: NotificationService.unreadCount > 0 ? Theme.accentRed : Theme.fgMuted
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny

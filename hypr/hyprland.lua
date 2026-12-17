@@ -245,6 +245,9 @@ hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 3.2, bezier
 hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 2.6, bezier = "crtFlicker", style = "slidefadevert 30%" })
 hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 6.0,  bezier = "cyberSnap" })
 
+-- per-skin window motion, written by scripts/color.py from quickshell/lingo.json
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr/conf/skin.lua")
+
 -- layouts
 hl.config({
     dwindle = {

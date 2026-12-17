@@ -75,7 +75,7 @@ PanelWindow {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "LUM:" + Math.round(SystemInfoService.brightness * 100) + "%"
+                text: Lingo.s.lum + Math.round(SystemInfoService.brightness * 100) + "%"
                 color: Theme.accentYellow
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny

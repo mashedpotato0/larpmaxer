@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Procedural deep-sea wallpaper: submarine with searchlight, sonar rings and seabed."""
+"""procedural deep-sea wallpaper: wide oceanic view with god rays, ridges, fish and jellyfish."""
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -7,19 +7,39 @@ from PIL import Image, ImageDraw, ImageFilter
 import wall_common
 
 THEMES = {
-    "dark": dict(top=(6, 52, 68), bot=(1, 8, 14), hull=(9, 30, 38), edge=(46, 230, 214),
-                 lamp=(255, 214, 130), sonar=(46, 230, 214), bed=(1, 12, 17), bubble=(150, 225, 235)),
-    "light": dict(top=(226, 248, 248), bot=(128, 190, 204), hull=(32, 92, 108), edge=(5, 58, 72),
-                  lamp=(255, 250, 220), sonar=(0, 112, 122), bed=(62, 122, 134), bubble=(30, 110, 130)),
+    "dark": dict(
+        top=(10, 76, 98), mid=(4, 34, 48), bot=(1, 7, 14),
+        ray=(195, 248, 255),
+        ridge1=(5, 28, 38), ridge2=(3, 18, 26), ridge3=(1, 10, 16),
+        jelly=(82, 224, 218), jelly_core=(195, 252, 250),
+        fish=(16, 48, 62), snow=(175, 236, 246),
+    ),
+    "light": dict(
+        top=(232, 248, 250), mid=(164, 212, 224), bot=(86, 148, 168),
+        ray=(255, 255, 255),
+        ridge1=(112, 168, 182), ridge2=(78, 134, 148), ridge3=(44, 96, 110),
+        jelly=(24, 84, 102), jelly_core=(62, 134, 152),
+        fish=(28, 72, 86), snow=(255, 255, 255),
+    ),
 }
 
 
 def render(w, h, mode):
     pal = THEMES[mode]
-    rng = np.random.default_rng(23)
-    t = np.linspace(0, 1, h, dtype=np.float32)[:, None, None] ** 0.8
-    grad = np.array(pal["top"]) * (1 - t) + np.array(pal["bot"]) * t
-    img = Image.fromarray(np.repeat(grad, w, 1).astype(np.uint8), "RGB").convert("RGBA")
+    rng = np.random.default_rng(31)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+
+    t = yy / h
+    top, mid, bot = [np.array(pal[k], np.float32) for k in ("top", "mid", "bot")]
+    t1 = np.clip(t / 0.45, 0, 1)[..., None]
+    t2 = np.clip((t - 0.45) / 0.55, 0, 1)[..., None]
+    ocean = np.where(t[..., None] < 0.45, top * (1 - t1) + mid * t1, mid * (1 - t2) + bot * t2)
+
+    img = Image.fromarray(np.clip(ocean, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+    u = h / 1000.0
+    col = lambda name, a=255: (*pal[name], a)
+    line = max(1, int(2.0 * u))
 
     def layer(paint, blur=0):
         nonlocal img
@@ -29,72 +49,108 @@ def render(w, h, mode):
             ly = ly.filter(ImageFilter.GaussianBlur(blur))
         img = Image.alpha_composite(img, ly)
 
-    u = h / 1000.0
-    col = lambda name, a=255: (*pal[name], a)
-    sx, sy = w * 0.60, h * 0.46                    # submarine centre
-    P = lambda x, y: (sx + x * u, sy + y * u)
-    box = lambda x0, y0, x1, y1: (*P(x0, y0), *P(x1, y1))
-    line = max(2, int(2.5 * u))
-
-    # light shafts from the surface
-    def shafts(d):
-        for i in range(7):
-            x = w * (0.05 + 0.14 * i) + rng.uniform(-40, 40) * u
-            d.polygon([(x, -10), (x + 50 * u, -10), (x - 140 * u, h * 0.75), (x - 320 * u, h * 0.75)],
-                      fill=(190, 250, 255, 16 if mode == "dark" else 60))
-    layer(shafts, blur=22 * u)
-
-    # sonar rings and bearing ticks
-    def sonar(d):
-        for i, rad in enumerate(range(260, 1200, 150)):
-            d.ellipse(box(-rad, -rad, rad, rad), outline=col("sonar", max(14, 85 - i * 13)), width=line)
-        for deg in range(0, 360, 5):
-            a = np.radians(deg)
-            r0 = 390 if deg % 30 == 0 else 402
-            d.line([P(r0 * np.cos(a), r0 * np.sin(a)), P(410 * np.cos(a), 410 * np.sin(a))],
-                   fill=col("sonar", 90), width=line)
-    layer(sonar)
-
-    # searchlight
-    layer(lambda d: d.polygon([P(-265, 0), P(-1100, -40), P(-1100, 330)], fill=col("lamp", 70)), blur=18 * u)
-
-    def sub(d):
-        edge, hull = col("edge"), col("hull")
-        d.line([P(40, -175), P(40, -235), P(12, -235)], fill=edge, width=line * 2)     # periscope
-        d.polygon([P(-55, -75), P(-30, -175), P(80, -175), P(105, -75)], fill=hull, outline=edge)
-        d.polygon([P(200, -25), P(330, -110), P(330, 110), P(200, 25)], fill=hull, outline=edge)
-        d.ellipse(box(318, -70, 346, 0), outline=edge, width=line)                    # propeller
-        d.ellipse(box(318, 0, 346, 70), outline=edge, width=line)
-        d.ellipse(box(-280, -90, 280, 90), fill=hull, outline=edge, width=line)
-        d.line([P(-245, 38), P(245, 38)], fill=col("edge", 90), width=line)
-        for x in (-130, -40, 50, 140):
-            d.ellipse(box(x - 27, -35, x + 27, 19), fill=col("lamp"), outline=edge, width=line * 2)
-        for x in range(-210, 221, 30):
-            d.ellipse(box(x - 3, 54, x + 3, 60), fill=col("edge", 140))
-        d.ellipse(box(-284, -14, -256, 14), fill=col("lamp"))
-    layer(lambda d: [d.ellipse(box(x - 40, -48, x + 40, 32), fill=col("lamp", 120)) for x in (-130, -40, 50, 140)],
-          blur=20 * u)
-    layer(sub)
-
-    # bubbles trailing from the propeller, plus drifting particles
-    def bubbles(d):
-        for i in range(70):
-            k = rng.random()
-            x = 360 + k * 520 + rng.uniform(-20, 20)
-            y = -k ** 1.6 * 330 + rng.uniform(-35, 35)
-            r = 2 + k * 11 * rng.random()
-            d.ellipse(box(x - r, y - r, x + r, y + r), outline=col("bubble", int(220 - 130 * k)), width=line)
-        for _ in range(w * h // 6000):
-            x, y, r = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0.5, 1.8) * u
-            d.ellipse((x - r, y - r, x + r, y + r), fill=col("bubble", int(rng.uniform(30, 120))))
-    layer(bubbles)
+    def rays(d):
+        for i in range(9):
+            x = w * (0.04 + 0.12 * i) + rng.uniform(-35, 35) * u
+            spread = rng.uniform(70, 145) * u
+            alpha = int(rng.uniform(12, 24)) if mode == "dark" else int(rng.uniform(36, 68))
+            d.polygon(
+                [(x, -20), (x + spread, -20), (x - 210 * u, h * 0.92), (x - 420 * u, h * 0.92)],
+                fill=(*pal["ray"], alpha),
+            )
+    layer(rays, blur=30 * u)
 
     def seabed(d):
-        for base, amp, alpha in ((0.86, 60, 150), (0.93, 45, 255)):
-            pts = [(x, h * base + amp * u * np.sin(x / (170 * u) + amp) + rng.uniform(-14, 14) * u)
-                   for x in np.linspace(0, w, 70)]
-            d.polygon(pts + [(w, h), (0, h)], fill=col("bed", alpha))
+        specs = (
+            ("ridge1", 0.72, 68, 260, 150),
+            ("ridge2", 0.81, 54, 190, 210),
+            ("ridge3", 0.90, 42, 140, 255),
+        )
+        for name, base, amp, freq, alpha in specs:
+            pts = [
+                (x, h * base + amp * u * np.sin(x / (freq * u) + amp * 0.2) + rng.uniform(-14, 14) * u)
+                for x in np.linspace(0, w, 90)
+            ]
+            d.polygon(pts + [(w, h), (0, h)], fill=col(name, alpha))
     layer(seabed)
+
+    def fish_school(d):
+        fx0, fy0 = w * 0.27, h * 0.61
+        for _ in range(20):
+            fx = fx0 + rng.uniform(-150, 150) * u
+            fy = fy0 + rng.uniform(-55, 55) * u
+            sz = rng.uniform(5.5, 11.5) * u
+            body = [(fx - sz, fy), (fx, fy - sz * 0.36), (fx + sz * 0.85, fy), (fx, fy + sz * 0.36)]
+            tail = [(fx + sz * 0.75, fy), (fx + sz * 1.45, fy - sz * 0.42), (fx + sz * 1.45, fy + sz * 0.42)]
+            a = int(rng.uniform(135, 210))
+            d.polygon(body, fill=col("fish", a))
+            d.polygon(tail, fill=col("fish", a))
+    layer(fish_school)
+
+    # draw one jellyfish at normalized screen position (nx, ny)
+    def draw_jelly(d, glow_d, nx, ny, scale, tilt, alpha):
+        cx, cy = w * nx, h * ny
+        r = 68.0 * scale * u
+        ct, st = np.cos(tilt), np.sin(tilt)
+
+        def P(x, y):
+            return (cx + x * ct - y * st, cy + x * st + y * ct)
+
+        # soft outer halo
+        gr = r * 1.5
+        glow_d.ellipse((cx - gr, cy - gr * 0.9, cx + gr, cy + gr * 0.9), fill=col("jelly", int(alpha * 0.22)))
+
+        # smooth dome bell with gentle scalloped rim
+        bell = []
+        for deg in range(180, -1, -4):
+            a = np.radians(deg)
+            bell.append(P(r * np.cos(a), -r * 0.78 * np.sin(a)))
+        for x in np.linspace(r, -r, 32):
+            bell.append(P(x, r * 0.08 * np.sin((x / r) * np.pi * 4.0)))
+        d.polygon(bell, fill=col("jelly", int(alpha * 0.42)), outline=col("jelly_core", int(alpha * 0.85)))
+
+        # inner glowing core dome
+        inner = []
+        for deg in range(180, -1, -6):
+            a = np.radians(deg)
+            inner.append(P(r * 0.56 * np.cos(a), -r * 0.50 * np.sin(a) - r * 0.06))
+        d.polygon(inner, fill=col("jelly_core", int(alpha * 0.55)))
+
+        # trailing sine-wave tentacles
+        for i in range(7):
+            frac = (i / 6.0) * 2.0 - 1.0
+            tx0 = frac * r * 0.72
+            length = r * (2.2 + 0.9 * (1.0 - abs(frac)) + rng.uniform(-0.15, 0.25))
+            phase = rng.uniform(0, np.pi * 2)
+            freq = rng.uniform(2.0, 3.2)
+            amp = r * (0.14 + 0.08 * abs(frac))
+            pts = []
+            for s in np.linspace(0, 1, 28):
+                tx = tx0 + np.sin(s * np.pi * freq + phase) * amp * (0.4 + s * 0.9)
+                ty = s * length
+                pts.append(P(tx, ty))
+            d.line(pts, fill=col("jelly", int(alpha * 0.55)), width=max(1, int((2.2 - 0.8 * abs(frac)) * scale * u)))
+
+    ly_j = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ly_g = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    dj, dg = ImageDraw.Draw(ly_j), ImageDraw.Draw(ly_g)
+    draw_jelly(dj, dg, 0.63, 0.40, 1.05, -0.18, 220)
+    draw_jelly(dj, dg, 0.75, 0.52, 0.52, 0.14, 155)
+    draw_jelly(dj, dg, 0.53, 0.27, 0.36, -0.08, 120)
+    if mode == "dark":
+        img = Image.alpha_composite(img, ly_g.filter(ImageFilter.GaussianBlur(34 * u)))
+    img = Image.alpha_composite(img, ly_j)
+
+    def particles(d):
+        for _ in range(38):
+            x = rng.uniform(w * 0.1, w * 0.9)
+            y = rng.uniform(h * 0.15, h * 0.85)
+            r = rng.uniform(1.8, 6.0) * u
+            d.ellipse((x - r, y - r, x + r, y + r), outline=col("snow", int(rng.uniform(45, 115))), width=max(1, line - 1))
+        for _ in range(w * h // 4800):
+            x, y, r = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0.6, 2.0) * u
+            d.ellipse((x - r, y - r, x + r, y + r), fill=col("snow", int(rng.uniform(25, 115))))
+    layer(particles)
 
     return img.convert("RGB")
 

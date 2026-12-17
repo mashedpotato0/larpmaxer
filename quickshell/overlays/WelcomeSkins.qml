@@ -12,7 +12,8 @@ Scope {
     signal skippedEarly()
 
     function startSequence() {
-        const pick = HudLayout.skin === "space" ? space : (HudLayout.skin === "abyss" ? abyss : hacker);
+        const byName = { WelcomeBootOverlay: hacker, WelcomeBootOverlaySingularity: space, WelcomeBootOverlayAbyss: abyss };
+        const pick = byName[Lingo.meta.bootOverlay] || hacker;
         pick.startSequence();
         for (const o of [hacker, space, abyss]) {
             if (o !== pick) o.active = false;

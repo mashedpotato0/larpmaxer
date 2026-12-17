@@ -39,7 +39,8 @@ PanelWindow {
     property real tl: 0
 
     readonly property real u: Math.max(0.7, Math.min(stage.width / 1600, stage.height / 900))
-    readonly property string opUser: (Quickshell.env("USER") || "OPERATOR").toUpperCase()
+    readonly property var boot: Lingo.bootText("abyss", "WelcomeBootOverlayAbyss")
+    readonly property string opUser: (Quickshell.env("USER") || root.boot.b001).toUpperCase()
 
     function startSequence() {
         tlAnim.stop();
@@ -142,24 +143,24 @@ PanelWindow {
     ]
 
     readonly property var logLines: [
-        { k: "OK", m: "DIVE_INIT // ABYSSAL_OS v0.57.2" },
-        { k: "OK", m: "BALLAST_TANKS 1..4 FLOODED" },
-        { k: "OK", m: "HULL_SEAL // PRESSURE_NOMINAL" },
-        { k: "..", m: "SONAR_ARRAY: FIRST_PING_SENT" },
-        { k: "..", m: "DEPTH 0200m // SUNLIGHT_FADING" },
-        { k: "WARN", m: "THERMOCLINE_CROSSED: TEMP_DROP" },
-        { k: "WARN", m: "DEPTH 1000m // MIDNIGHT_ZONE" },
-        { k: "WARN", m: "SURFACE_LINK: SIGNAL_WEAK" },
-        { k: "ERR", m: "HULL_STRAIN: FRAME_0x4F_CREAKING" },
-        { k: "..", m: "SONAR_CONTACT // BEARING 270" },
-        { k: "ERR",  m: "REACTOR:" + SystemInfoService.cpuUsage + "% PUMPS:" + SystemInfoService.gpuUsage + "% CARGO:" + SystemInfoService.ramPercent + "%" },
-        { k: "ERR", m: "CONTACT_SIZE: EXCEEDS_SCALE" },
-        { k: "ERR",  m: "UPLINK: " + (SystemInfoService.networkConnected ? "ACOUSTIC_MODEM" : "SILENT_RUNNING") },
-        { k: "..", m: "L0AD1NG TH3M3: B10LUM1N3SC3NC3" },
-        { k: "CRIT", m: "CONTACT_CLOSING // 40m" },
-        { k: "CRIT", m: "PING_RETURNED_BEFORE_SENT" },
-        { k: "CRIT", m: "DIVER_" + root.opUser + "_YOU_ARE_NOT_ALONE" },
-        { k: "NULL", m: "0x000000 // S O M E T H I N G _ I S _ B E L O W" }
+        { k: "OK", m: root.boot.b002 },
+        { k: "OK", m: root.boot.b003 },
+        { k: "OK", m: root.boot.b004 },
+        { k: "..", m: root.boot.b005 },
+        { k: "..", m: root.boot.b006 },
+        { k: "WARN", m: root.boot.b007 },
+        { k: "WARN", m: root.boot.b008 },
+        { k: "WARN", m: root.boot.b009 },
+        { k: "ERR", m: root.boot.b010 },
+        { k: "..", m: root.boot.b011 },
+        { k: "ERR",  m: root.boot.b012 + SystemInfoService.cpuUsage + root.boot.b013 + SystemInfoService.gpuUsage + root.boot.b014 + SystemInfoService.ramPercent + "%" },
+        { k: "ERR", m: root.boot.b015 },
+        { k: "ERR",  m: root.boot.b016 + (SystemInfoService.networkConnected ? root.boot.b017 : root.boot.b018) },
+        { k: "..", m: root.boot.b019 },
+        { k: "CRIT", m: root.boot.b020 },
+        { k: "CRIT", m: root.boot.b021 },
+        { k: "CRIT", m: root.boot.b022 + root.opUser + root.boot.b023 },
+        { k: "NULL", m: root.boot.b024 }
     ]
 
     function logColor(k) {
@@ -171,7 +172,7 @@ PanelWindow {
     }
 
     // diagnostics rows
-    readonly property var diagLabels: ["REACTOR", "PUMPS", "BALLAST", "CORE.TEMP", "HYDROPHONE", "O2.RESERVE"]
+    readonly property var diagLabels: [root.boot.b025, root.boot.b026, root.boot.b027, root.boot.b028, root.boot.b029, root.boot.b030]
     function diagReal(i) {
         if (i === 0) return SystemInfoService.cpuUsage / 100;
         if (i === 1) return SystemInfoService.gpuUsage / 100;
@@ -181,10 +182,10 @@ PanelWindow {
         return Math.max(0.05, 1.0 - root.trace);
     }
     function diagText(i) {
-        if (i === 0) return root.trace > 0.85 ? "REDLINE" : SystemInfoService.cpuUsage + "%";
-        if (i === 1) return root.trace > 0.80 ? "MAXED" : SystemInfoService.gpuUsage + "%";
-        if (i === 2) return root.trace > 0.75 ? "FLOODING" : SystemInfoService.ramPercent + "%";
-        if (i === 3) return root.trace > 0.65 ? "CRITICAL" : SystemInfoService.cpuTemp + "C";
+        if (i === 0) return root.trace > 0.85 ? root.boot.b031 : SystemInfoService.cpuUsage + "%";
+        if (i === 1) return root.trace > 0.80 ? root.boot.b032 : SystemInfoService.gpuUsage + "%";
+        if (i === 2) return root.trace > 0.75 ? root.boot.b033 : SystemInfoService.ramPercent + "%";
+        if (i === 3) return root.trace > 0.65 ? root.boot.b034 : SystemInfoService.cpuTemp + "C";
         if (i === 4) return SystemInfoService.netRxText;
         return root.trace > 0.75 ? "0.04s" : SystemInfoService.uptimeLabel;
     }
@@ -199,12 +200,12 @@ PanelWindow {
     }
 
     readonly property string stageText: {
-        if (root.loadP >= 0.999) return "SEABED REACHED // 10935m";
-            if (root.loadP < 0.2) return "FLOODING BALLAST TANKS...";
-                if (root.loadP < 0.4) return "PASSING THE TWILIGHT ZONE...";
-                if (root.loadP < 0.6) return "ENTERING THE MIDNIGHT ZONE...";
-                if (root.loadP < 0.8) return "HULL PRESSURE CLIMBING...";
-                    return "SOMETHING IS F0LL0W1NG...";
+        if (root.loadP >= 0.999) return root.boot.b035;
+            if (root.loadP < 0.2) return root.boot.b036;
+                if (root.loadP < 0.4) return root.boot.b037;
+                if (root.loadP < 0.6) return root.boot.b038;
+                if (root.loadP < 0.8) return root.boot.b039;
+                    return root.boot.b040;
     }
 
     // stage
@@ -390,7 +391,7 @@ PanelWindow {
                     x: stage.width * 0.045
                     y: stage.height * 0.04
                     opacity: root.ph(300, 600)
-                    text: (root.trace > 0.65 ? "PROXIMITY // C0NT4CT_CL0S1NG\nT+ " : "DIVE.LOG // ABYSSAL_OS // VESSEL_01\nT+ ")
+                    text: (root.trace > 0.65 ? root.boot.b041 : root.boot.b042)
                     + (root.tl / 1000).toFixed(3) + "s"
                     color: root.trace > 0.65 ? Theme.accentRed : Theme.accentCyan
                     lineHeight: 1.25
@@ -405,7 +406,7 @@ PanelWindow {
                     opacity: root.ph(300, 600)
                     horizontalAlignment: Text.AlignRight
                     text: Qt.formatDateTime(new Date(), "yyyy-MM-dd  HH:mm:ss") + "\n"
-                    + (root.trace > 0.65 ? "HULL_ALARM // DEPTH_LIMIT" : "11°22′N 142°35′E // CHALLENGER")
+                    + (root.trace > 0.65 ? root.boot.b043 : root.boot.b044)
                     color: root.trace > 0.65 ? Theme.accentRed : Theme.accentYellow
                     lineHeight: 1.25
                     font.family: Theme.fontMono
@@ -418,8 +419,8 @@ PanelWindow {
                     anchors.bottomMargin: stage.height * 0.04
                     opacity: root.ph(300, 600)
                     text: root.trace > 0.65
-                    ? "HULL BREACH WARNING  //  SURFACE UNREACHABLE"
-                    : "LINK " + (SystemInfoService.networkConnected ? "SURFACE_BUOY" : "SILENT_RUNNING") + "  //  SONAR: ACTIVE"
+                    ? root.boot.b045
+                    : root.boot.b046 + (SystemInfoService.networkConnected ? root.boot.b047 : root.boot.b018) + root.boot.b048
                     color: root.trace > 0.65 ? Theme.accentRed : Theme.fgMuted
                     font.family: Theme.fontMono
                     font.pixelSize: root.fs(11)
@@ -441,7 +442,7 @@ PanelWindow {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.trace > 0.7 ? "SURFACE  [CLICK TO SKIP]" : "REC  [CLICK TO SKIP]"
+                        text: root.trace > 0.7 ? root.boot.b049 : root.boot.b050
                         color: Theme.fgMuted
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -487,7 +488,7 @@ PanelWindow {
                     readonly property real e: root.outExpo(root.ph(480, 1050))
                     readonly property real burst: (root.tl > 1150 && (Math.floor(root.tl / 85) % 27 === 0)) ? (0.20 + root.trace * 0.22) : (root.trace * 0.04)
                     readonly property real amt: (1.0 - e) + burst
-                    readonly property string word: root.trace > 0.85 ? "L3V14TH4N" : (root.trace > 0.62 ? "C0NT4CT" : "ABYSSAL")
+                    readonly property string word: root.trace > 0.85 ? "L3V14TH4N" : (root.trace > 0.62 ? "C0NT4CT" : root.boot.b051)
 
                     Text {
                         id: titleMeasure
@@ -562,8 +563,8 @@ PanelWindow {
                         y: parent.height + root.fs(12)
                         text: root.typed(
                             root.trace > 0.72
-                            ? "UNKNOWN_CONTACT  //  DEPTH 10935m  //  NO_SURFACE"
-                            : "DEEP_SEA_SONAR_SUITE  //  v0.57.2  //  HADAL ZONE",
+                            ? root.boot.b052
+                            : root.boot.b053,
                             1100, 2000
                         ) + ((Math.floor(root.tl / 260) % 2 === 0 && root.tl < 3900) ? "▌" : " ")
                         color: root.trace > 0.72 ? Theme.accentRed : Theme.accentCyan
@@ -596,7 +597,7 @@ PanelWindow {
                     Text {
                         x: root.fs(10)
                         y: root.fs(8)
-                        text: root.trace > 0.7 ? "[CONTACT]  /dev/sonar/return" : "[DIVE.LOG]  /var/log/abyss"
+                        text: root.trace > 0.7 ? root.boot.b054 : root.boot.b055
                         color: root.trace > 0.7 ? Theme.accentRed : Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -661,7 +662,7 @@ PanelWindow {
                     Text {
                         x: root.fs(10)
                         y: root.fs(8)
-                        text: root.trace > 0.7 ? "[HULL.WARN]  OVER_DEPTH" : "[VESSEL]  SYSTEMS"
+                        text: root.trace > 0.7 ? root.boot.b056 : root.boot.b057
                         color: root.trace > 0.7 ? Theme.accentRed : Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -815,7 +816,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: -ring.radius * 0.34 - height
-                        text: root.trace > 0.75 ? "SEABED" : "DEPTH"
+                        text: root.trace > 0.75 ? root.boot.b058 : root.boot.b059
                         color: root.trace > 0.65 ? Theme.accentYellow : Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -834,7 +835,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: ring.radius * 0.30
-                        text: root.loadP >= 0.999 ? "CONTACT" : (root.trace > 0.6 ? "CRUSH DEPTH" : "DIVING")
+                        text: root.loadP >= 0.999 ? root.boot.b060 : (root.trace > 0.6 ? root.boot.b061 : root.boot.b062)
                         color: root.loadP >= 0.999 ? Theme.accentRed : Theme.accentYellow
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -856,7 +857,7 @@ PanelWindow {
 
                     Text {
                         anchors.left: parent.left
-                        text: root.trace > 0.7 ? "CRUSH_PRESSURE" : "DESCENT"
+                        text: root.trace > 0.7 ? root.boot.b063 : root.boot.b064
                         color: Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -931,7 +932,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             anchors.horizontalCenterOffset: -banner.split
-                            text: "CONTACT BELOW"
+                            text: root.boot.b065
                             color: Theme.accentCyan
                             opacity: 0.80
                             font.family: Theme.fontMono
@@ -942,7 +943,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             anchors.horizontalCenterOffset: banner.split
-                            text: "CONTACT BELOW"
+                            text: root.boot.b065
                             color: Theme.accentGreen
                             opacity: 0.80
                             font.family: Theme.fontMono
@@ -952,7 +953,7 @@ PanelWindow {
                         }
                         Text {
                             anchors.centerIn: parent
-                            text: "CONTACT BELOW"
+                            text: root.boot.b065
                             color: Theme.accentRed
                             font.family: Theme.fontMono
                             font.pixelSize: root.fs(38)
@@ -964,7 +965,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.fs(62)
-                        text: root.typed("HOLD_YOUR_BREATH, " + root.opUser, 4300, 4950) + ((Math.floor(root.tl / 260) % 2 === 0) ? "▌" : " ")
+                        text: root.typed(root.boot.b066 + root.opUser, 4300, 4950) + ((Math.floor(root.tl / 260) % 2 === 0) ? "▌" : " ")
                         color: Theme.accentGreen
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(20)
@@ -974,7 +975,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.fs(94)
-                        text: root.typed("BEARING 270  //  SIGNATURE 0x" + (4096 + root.opUser.length * 977).toString(16).toUpperCase() + "  //  IT HEARD THE PING", 4700, 5400)
+                        text: root.typed(root.boot.b067 + (4096 + root.opUser.length * 977).toString(16).toUpperCase() + root.boot.b068, 4700, 5400)
                         color: Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)

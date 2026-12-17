@@ -38,7 +38,7 @@ GlassCard {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[LUM.CTL // BACKLIGHT]"
+                    text: Lingo.s.lumTitle
                     color: Theme.accentYellow
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeRegular
@@ -63,7 +63,7 @@ GlassCard {
 
             Text {
                 anchors.left: parent.left
-                text: "PWM_DUTY_CYCLE"
+                text: Lingo.s.pwm
                 color: Theme.fgSubtle
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny

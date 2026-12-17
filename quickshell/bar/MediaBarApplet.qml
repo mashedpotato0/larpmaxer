@@ -104,7 +104,7 @@ Rectangle {
         Text {
             visible: !root.hasMedia
             anchors.verticalCenter: parent.verticalCenter
-            text: "AUD_IDLE"
+            text: Lingo.s.audIdle
             color: Theme.fgMuted
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny
@@ -120,7 +120,7 @@ Rectangle {
 
                 readonly property bool isPlaying: modelData.playbackState === MprisPlaybackState.Playing
                 readonly property string labelText: {
-                    let title = modelData.trackTitle || modelData.identity || "MEDIA";
+                    let title = modelData.trackTitle || modelData.identity || Lingo.s.media;
                     if (modelData.trackArtist && modelData.trackArtist.length > 0) {
                         title += " // " + modelData.trackArtist;
                     }

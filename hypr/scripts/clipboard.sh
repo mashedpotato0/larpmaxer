@@ -1,4 +1,5 @@
 #!/bin/bash
+source "$HOME/.config/hypr/scripts/lingo.sh"
 
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -10,7 +11,7 @@ fi
 # Check if there's anything in history
 COUNT=$(cliphist list 2>/dev/null | wc -l)
 if [ "$COUNT" -eq 0 ]; then
-    notify-send "Clipboard" "Clipboard history is empty. Copy something first!" -i edit-paste
+    notify-send "$(lingo nClipTitle)" "$(lingo nClipEmpty)" -i edit-paste
     exit 0
 fi
 
@@ -18,13 +19,13 @@ fi
 SELECTION=$(cliphist list 2>/dev/null | rofi \
     -dmenu \
     -theme "$HOME/.config/rofi/style-7.rasi" \
-    -p "📋 Clipboard" \
-    -placeholder "Search clipboard history..." \
+    -p "$(lingo clipPrompt)" \
+    -placeholder "$(lingo clipHint)" \
     -display-columns 2 \
     -display-column-separator $'\t')
 
 if [ -n "$SELECTION" ]; then
     # Decode and copy the selected entry
     printf '%s' "$SELECTION" | cliphist decode | wl-copy
-    notify-send "Clipboard" "Pasted to clipboard" -i edit-paste -t 2000
+    notify-send "$(lingo nClipTitle)" "$(lingo nClipPasted)" -i edit-paste -t 2000
 fi

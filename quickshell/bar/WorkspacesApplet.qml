@@ -100,7 +100,7 @@ Row {
             Text {
                 id: label
                 anchors.centerIn: parent
-                text: isFocused ? ("NODE_" + wsId.toString().padStart(2, '0')) : (hasWindows ? (addrLabel + "*") : addrLabel)
+                text: isFocused ? (Lingo.s.node + wsId.toString().padStart(2, '0')) : (hasWindows ? (addrLabel + "*") : addrLabel)
                 color: isFocused ? Theme.fgInverse : (isUrgent ? Theme.fgInverse : (hasWindows ? Theme.accentGreen : Theme.fgMuted))
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny

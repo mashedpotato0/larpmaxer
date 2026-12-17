@@ -203,20 +203,25 @@ PanelWindow {
         visible: Theme.fxRunning
 
         readonly property int cols: Math.max(8, Math.round(width / 150))
-        readonly property string hexAlphabet: "0123456789ABCDEF"
+        readonly property string hexAlphabet: Lingo.fx.streamGlyphs
+        onHexAlphabetChanged: {
+            for (let i = 0; i < columns.count; i++)
+                if (columns.itemAt(i)) columns.itemAt(i).glyphs = makeColumn();
+        }
 
         function makeColumn() {
             let rows = 22, out = [];
             for (let r = 0; r < rows; r++) {
                 let line = "";
                 for (let c = 0; c < 2; c++)
-                    line += hexAlphabet.charAt(Math.floor(Math.random() * 16));
+                    line += hexAlphabet.charAt(Math.floor(Math.random() * hexAlphabet.length));
                 out.push(line);
             }
             return out.join("\n");
         }
 
         Repeater {
+            id: columns
             model: streams.cols
 
             Item {
@@ -226,10 +231,10 @@ PanelWindow {
                 readonly property real t: (((Theme.phase * spd + off) % 1.0) + 1.0) % 1.0
                 property string glyphs: ""
 
-                x: (index + 0.5) * (streams.width / streams.cols) + ((index * 37) % 40) - 20
+                x: (index + 0.5) * (streams.width / streams.cols) + ((index * 37) % 40) - 20 + t * Lingo.fx.streamDrift
                 width: 24
                 height: body.implicitHeight
-                y: -height + t * (streams.height + height)
+                y: -height + (Lingo.fx.streamDir > 0 ? t : 1 - t) * (streams.height + height)
 
                 Component.onCompleted: glyphs = streams.makeColumn()
 
@@ -246,7 +251,7 @@ PanelWindow {
                 Text {
                     anchors.top: body.bottom
                     anchors.topMargin: -2
-                    text: streams.hexAlphabet.charAt((Theme.frame + index * 5) % 16)
+                    text: streams.hexAlphabet.charAt((Theme.frame + index * 5) % streams.hexAlphabet.length)
                     color: Theme.accentCyan
                     opacity: 0.55
                     font.family: Theme.fontMono
@@ -308,7 +313,7 @@ PanelWindow {
         border.color: Qt.rgba(Theme.accentGreen.r, Theme.accentGreen.g, Theme.accentGreen.b, 0.25 + 0.45 * Theme.pulse(1, 0))
 
         // corner reticles that breathe in and out
-        readonly property real reticle: 10 + 8 * Theme.pulse(2, 0)
+        readonly property real reticle: Lingo.fx.reticles ? 10 + 8 * Theme.pulse(2, 0) : 0
         Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: clockContainer.reticle; height: 2; color: Theme.accentGreen }
         Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 2; height: clockContainer.reticle; color: Theme.accentGreen }
         Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: clockContainer.reticle; height: 2; color: Theme.accentCyan }
@@ -345,7 +350,7 @@ PanelWindow {
             spacing: 4
 
             Text {
-                text: "[SYS.HUD // CLR:LVL-5 // NODE_0x01]"
+                text: Lingo.s.clockTag
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
                 font.weight: Font.Bold
@@ -359,7 +364,7 @@ PanelWindow {
             }
 
             Text {
-                text: Qt.formatDate(sysClock.date, "yyyy-MM-dd // ddd") + " | EP:" + Math.floor(sysClock.date.getTime() / 1000)
+                text: Qt.formatDate(sysClock.date, "yyyy-MM-dd // ddd") + Lingo.s.epochSep + Math.floor(sysClock.date.getTime() / 1000)
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeRegular
                 font.weight: Font.Medium
@@ -367,7 +372,7 @@ PanelWindow {
             }
 
             Text {
-                text: "UP:" + SystemInfoService.uptimeLabel + " | CPU:" + SystemInfoService.cpuUsage + "% | MEM:" + SystemInfoService.ramPercent + "% | " + SystemInfoService.cpuTemp + "C"
+                text: Lingo.s.up + SystemInfoService.uptimeLabel + Lingo.s.cpuMid + SystemInfoService.cpuUsage + Lingo.s.memMid + SystemInfoService.ramPercent + Lingo.s.pctSep + SystemInfoService.cpuTemp + "C"
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
                 color: Theme.fgSubtle
@@ -380,7 +385,7 @@ PanelWindow {
         return v >= crit ? Theme.accentRed : (v >= warn ? Theme.accentYellow : Theme.accentGreen);
     }
     function label(v, warn, crit) {
-        return v >= crit ? "CRITICAL" : (v >= warn ? "LOADED" : "NOMINAL");
+        return v >= crit ? Lingo.s.critical : (v >= warn ? Lingo.s.loaded : Lingo.s.nominal);
     }
     readonly property bool hudPowered: !Theme.bootGate
 
@@ -395,7 +400,7 @@ PanelWindow {
         Behavior on y { enabled: root.dragId !== cpuCard.hudId; NumberAnimation { duration: 450; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         width: root.cardW
         height: root.cardH
-        title: "CPU.LOAD"
+        title: Lingo.s.wCpu
         kind: "percent"
         tag: "0x" + SystemInfoService.cpuUsage.toString(16).toUpperCase().padStart(2, "0")
         seriesA: MetricsHistory.cpu
@@ -405,8 +410,8 @@ PanelWindow {
         statusColor: colorA
         critical: SystemInfoService.cpuUsage >= 80
         warnLevel: 0.8
-        subLeft: "T:" + SystemInfoService.cpuTemp + "C"
-        subRight: "PK " + Math.round(peak)
+        subLeft: Lingo.s.tShort + SystemInfoService.cpuTemp + "C"
+        subRight: Lingo.s.peak + Math.round(peak)
         windowIndex: HudLayout.windowIndex
         powered: root.hudPowered && HudLayout.isVisible("cpu")
         bootDelay: 260
@@ -423,7 +428,7 @@ PanelWindow {
         Behavior on y { enabled: root.dragId !== memCard.hudId; NumberAnimation { duration: 450; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         width: root.cardW
         height: root.cardH
-        title: "MEM.ALLOC"
+        title: Lingo.s.wMem
         kind: "percent"
         tag: SystemInfoService.ramUsedGb.toFixed(1) + "G"
         seriesA: MetricsHistory.ram
@@ -434,7 +439,7 @@ PanelWindow {
         critical: SystemInfoService.ramPercent >= 85
         warnLevel: 0.85
         subLeft: SystemInfoService.ramUsedGb.toFixed(1) + "/" + SystemInfoService.ramTotalGb.toFixed(1) + "GB"
-        subRight: "PK " + Math.round(peak)
+        subRight: Lingo.s.peak + Math.round(peak)
         windowIndex: HudLayout.windowIndex
         powered: root.hudPowered && HudLayout.isVisible("mem")
         bootDelay: 380
@@ -451,11 +456,11 @@ PanelWindow {
         Behavior on y { enabled: root.dragId !== netCard.hudId; NumberAnimation { duration: 450; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         width: root.cardW
         height: root.cardH
-        title: "NET.LINK"
+        title: Lingo.s.wNet
         kind: "rate"
         tipLabelA: "RX"
         tipLabelB: "TX"
-        tag: "RX/TX"
+        tag: Lingo.s.rxtx
         seriesA: MetricsHistory.rx
         seriesB: MetricsHistory.tx
         colorA: Theme.accentCyan
@@ -463,11 +468,11 @@ PanelWindow {
         autoScale: true
         floorMax: 100 * 1024
         readout: SystemInfoService.netRxText
-        status: SystemInfoService.networkConnected ? "LINKED" : "OFFLINE"
+        status: SystemInfoService.networkConnected ? Lingo.s.linked : Lingo.s.offline
         statusColor: SystemInfoService.networkConnected ? Theme.accentCyan : Theme.accentRed
         critical: !SystemInfoService.networkConnected
-        subLeft: "RX " + SystemInfoService.netRxText
-        subRight: "TX " + SystemInfoService.netTxText
+        subLeft: Lingo.s.rx + SystemInfoService.netRxText
+        subRight: Lingo.s.tx + SystemInfoService.netTxText
         windowIndex: HudLayout.windowIndex
         powered: root.hudPowered && HudLayout.isVisible("net")
         bootDelay: 500
@@ -484,19 +489,19 @@ PanelWindow {
         Behavior on y { enabled: root.dragId !== thermCard.hudId; NumberAnimation { duration: 450; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         width: root.cardW
         height: root.cardH
-        title: "THERM.CORE"
+        title: Lingo.s.wTherm
         kind: "temp"
-        tag: "UP " + SystemInfoService.uptimeLabel
+        tag: Lingo.s.upSp + SystemInfoService.uptimeLabel
         seriesA: MetricsHistory.temp
         colorA: Theme.accentCyan
         readout: SystemInfoService.cpuTemp + "C"
-        status: SystemInfoService.cpuTemp >= 85 ? "CRITICAL" : (SystemInfoService.cpuTemp >= 72 ? "HOT" : "COOL")
+        status: SystemInfoService.cpuTemp >= 85 ? Lingo.s.critical : (SystemInfoService.cpuTemp >= 72 ? Lingo.s.hot : Lingo.s.cool)
         statusColor: SystemInfoService.cpuTemp >= 85 ? Theme.accentRed : (SystemInfoService.cpuTemp >= 72 ? Theme.accentYellow : Theme.accentCyan)
         critical: SystemInfoService.cpuTemp >= 85
         floorMax: 100
         warnLevel: 0.85
-        subLeft: "TJ.MAX 100C"
-        subRight: "PK " + Math.round(peak)
+        subLeft: Lingo.s.tjmax
+        subRight: Lingo.s.peak + Math.round(peak)
         windowIndex: HudLayout.windowIndex
         powered: root.hudPowered && HudLayout.isVisible("therm")
         bootDelay: 620
@@ -513,11 +518,11 @@ PanelWindow {
         Behavior on y { enabled: root.dragId !== gpuCard.hudId; NumberAnimation { duration: 450; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         width: root.cardW
         height: root.cardH
-        title: "GPU.PERF"
+        title: Lingo.s.wGpu
         kind: "percent"
         tipLabelA: "iGPU"
         tipLabelB: "dGPU"
-        tag: SystemInfoService.gpuDgpuActive ? ("NV " + SystemInfoService.gpuDgpuTemp + "C") : "D3COLD"
+        tag: SystemInfoService.gpuDgpuActive ? (Lingo.s.nv + SystemInfoService.gpuDgpuTemp + "C") : Lingo.s.cold
         seriesA: MetricsHistory.igpu
         seriesB: MetricsHistory.dgpu
         colorA: root.level(SystemInfoService.gpuIgpuUsage, 65, 90)
@@ -582,7 +587,7 @@ PanelWindow {
             anchors.left: parent.left
             anchors.bottom: parent.top
             anchors.bottomMargin: 3
-            text: "MOVE // " + root.dragId.toUpperCase() + "  [" + Math.round(root.dragX) + "," + Math.round(root.dragY) + "]"
+            text: Lingo.s.move + root.dragId.toUpperCase() + "  [" + Math.round(root.dragX) + "," + Math.round(root.dragY) + "]"
             color: Theme.accentYellow
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny

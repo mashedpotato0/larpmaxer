@@ -65,8 +65,8 @@ GlassCard {
 
                 Text {
                     text: root.playerCount > 0
-                        ? "[MPRIS // " + root.playerCount + " ACTIVE]"
-                        : "[MPRIS // IDLE]"
+                        ? Lingo.s.mprisPre + root.playerCount + Lingo.s.mprisActive
+                        : Lingo.s.mprisIdle
                     color: Theme.accentCyan
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeSmall
@@ -91,7 +91,7 @@ GlassCard {
             visible: root.playerCount === 0
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "NO_ACTIVE_MEDIA_STREAMS"
+            text: Lingo.s.noMedia
             color: Theme.fgMuted
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeSmall
@@ -109,8 +109,8 @@ GlassCard {
                 readonly property bool isPlaying: modelData.playbackState === MprisPlaybackState.Playing
                 readonly property real trackLen: modelData.length > 0 ? modelData.length : 0
                 readonly property real progressRatio: trackLen > 0 ? Math.min(1.0, Math.max(0.0, modelData.position / trackLen)) : 0
-                readonly property string titleStr: modelData.trackTitle || "UNKNOWN_TRACK"
-                readonly property string artistStr: (modelData.trackArtist && modelData.trackArtist.length > 0) ? modelData.trackArtist : "UNKNOWN_ARTIST"
+                readonly property string titleStr: modelData.trackTitle || Lingo.s.unkTrack
+                readonly property string artistStr: (modelData.trackArtist && modelData.trackArtist.length > 0) ? modelData.trackArtist : Lingo.s.unkArtist
                 readonly property string albumStr: modelData.trackAlbum || ""
 
                 width: mainCol.width
@@ -126,7 +126,7 @@ GlassCard {
 
                 // source badge
                 Text {
-                    text: "// " + (playerCard.modelData.identity ? playerCard.modelData.identity.toUpperCase() : "STREAM")
+                    text: Lingo.s.streamPre + (playerCard.modelData.identity ? playerCard.modelData.identity.toUpperCase() : Lingo.s.stream)
                     color: playerCard.isPlaying ? Theme.accentGreen : Theme.fgMuted
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny

@@ -6,16 +6,16 @@ import "../services"
 Rectangle {
     id: root
 
-    readonly property string title: HyprlandService.activeWindowTitle || "IDLE_SHELL"
+    readonly property string title: HyprlandService.activeWindowTitle || Lingo.s.idleShell
     readonly property string winClass: HyprlandService.activeWindowClass.toLowerCase()
 
     readonly property string procTag: {
-        if (winClass.indexOf("kitty") !== -1 || winClass.indexOf("term") !== -1) return "TTY//";
-        if (winClass.indexOf("brave") !== -1 || winClass.indexOf("browser") !== -1) return "WEB//";
-        if (winClass.indexOf("thunar") !== -1 || winClass.indexOf("nautilus") !== -1) return "FS//";
-        if (winClass.indexOf("kate") !== -1 || winClass.indexOf("code") !== -1) return "DEV//";
-        if (winClass.length > 0) return "PID//";
-        return "SYS//";
+        if (winClass.indexOf("kitty") !== -1 || winClass.indexOf("term") !== -1) return Lingo.s.tagTty;
+        if (winClass.indexOf("brave") !== -1 || winClass.indexOf("browser") !== -1) return Lingo.s.tagWeb;
+        if (winClass.indexOf("thunar") !== -1 || winClass.indexOf("nautilus") !== -1) return Lingo.s.tagFs;
+        if (winClass.indexOf("kate") !== -1 || winClass.indexOf("code") !== -1) return Lingo.s.tagDev;
+        if (winClass.length > 0) return Lingo.s.tagPid;
+        return Lingo.s.tagSys;
     }
 
     readonly property string iconName: {

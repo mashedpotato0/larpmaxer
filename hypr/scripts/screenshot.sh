@@ -1,4 +1,5 @@
 #!/bin/bash
+source "$HOME/.config/hypr/scripts/lingo.sh"
 
 export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
@@ -27,6 +28,6 @@ if [ -f "$TEMP_FILE" ]; then
     if command -v cliphist >/dev/null 2>&1; then
         cliphist store < "$TEMP_FILE"
     fi
-    notify-send -i "$FILENAME" "Screenshot Taken" "Saved to $(basename "$FILENAME") and copied to clipboard"
+    notify-send -i "$FILENAME" "$(lingo nShot)" "$(basename "$FILENAME") · $(lingo nShotBody)"
     rm -f "$TEMP_FILE"
 fi

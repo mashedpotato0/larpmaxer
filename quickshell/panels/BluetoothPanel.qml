@@ -38,7 +38,7 @@ GlassCard {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[BT.HCI // RF_LINK]"
+                    text: Lingo.s.btTitle
                     color: Theme.accentCyan
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeRegular
@@ -83,7 +83,7 @@ GlassCard {
                     spacing: 2
 
                     Text {
-                        text: BluetoothService.enabled ? "HCI_RADIO:ONLINE" : "HCI_RADIO:OFFLINE"
+                        text: BluetoothService.enabled ? Lingo.s.btOn : Lingo.s.btDown
                         color: Theme.fg
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeSmall
@@ -91,7 +91,7 @@ GlassCard {
                     }
 
                     Text {
-                        text: BluetoothService.enabled ? "SCAN_MODE:READY" : "RFKILL:BLOCKED"
+                        text: BluetoothService.enabled ? Lingo.s.btReady : Lingo.s.btBlocked
                         color: Theme.fgMuted
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeTiny
@@ -103,14 +103,14 @@ GlassCard {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: BluetoothService.enabled ? "[OFF]" : "[ON]"
+                text: BluetoothService.enabled ? Lingo.s.off : Lingo.s.on
                 implicitHeight: 26
                 onClicked: BluetoothService.togglePower()
             }
         }
 
         Text {
-            text: "// BLUEMAN_INTERFACE"
+            text: Lingo.s.blueman
             color: Theme.fgMuted
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny
@@ -143,7 +143,7 @@ GlassCard {
                     spacing: 1
 
                     Text {
-                        text: "[EXEC // BLUEMAN_MGR]"
+                        text: Lingo.s.bluemanExec
                         color: Theme.fg
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeTiny
@@ -151,7 +151,7 @@ GlassCard {
                     }
 
                     Text {
-                        text: "PAIR_AND_ROUTE_DEVICES"
+                        text: Lingo.s.pair
                         color: Theme.fgMuted
                         font.family: Theme.fontMono
                         font.pixelSize: 9
@@ -197,7 +197,7 @@ GlassCard {
                     spacing: 1
 
                     Text {
-                        text: "[DAEMON // TRAY_APPLET]"
+                        text: Lingo.s.trayExec
                         color: Theme.fg
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeTiny
@@ -205,7 +205,7 @@ GlassCard {
                     }
 
                     Text {
-                        text: "MOUNT_IN_SYSTRAY"
+                        text: Lingo.s.tray
                         color: Theme.fgMuted
                         font.family: Theme.fontMono
                         font.pixelSize: 9

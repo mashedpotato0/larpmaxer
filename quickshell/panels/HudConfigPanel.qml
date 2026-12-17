@@ -13,14 +13,14 @@ GlassCard {
     defaultBorderColor: Theme.accentGreen
 
     readonly property var widgets: [
-        { id: "cpu",   label: "CPU.LOAD",    desc: "CORE_UTIL_GRAPH",   tag: SystemInfoService.cpuUsage + "%" },
-        { id: "mem",   label: "MEM.ALLOC",   desc: "RAM_USAGE_GRAPH",   tag: SystemInfoService.ramPercent + "%" },
-        { id: "net",   label: "NET.LINK",    desc: "RX_TX_THROUGHPUT",  tag: SystemInfoService.netRxText },
-        { id: "therm", label: "THERM.CORE",  desc: "THERMAL_TELEMETRY", tag: SystemInfoService.cpuTemp + "C" },
-        { id: "gpu",   label: "GPU.PERF",    desc: "IGPU + RTX5060",    tag: SystemInfoService.gpuUsage + "%" },
-        { id: "logs",  label: "PROC.LOGS",   desc: "EXEC_RUNQ_STREAM",  tag: "Q:" + SystemInfoService.runQueueCount },
-        { id: "audio", label: "AUD.SPEC",    desc: "LIVE_FFT_SPECTRUM", tag: AudioVisualizer.active ? "ON" : "IDLE" },
-        { id: "clock", label: "SYS.HUD",     desc: "MAIN_CLOCK_WIDGET", tag: "LVL-5" }
+        { id: "cpu",   label: Lingo.s.wCpu,    desc: Lingo.s.wCpuD,   tag: SystemInfoService.cpuUsage + "%" },
+        { id: "mem",   label: Lingo.s.wMem,   desc: Lingo.s.wMemD,   tag: SystemInfoService.ramPercent + "%" },
+        { id: "net",   label: Lingo.s.wNet,    desc: Lingo.s.wNetD,  tag: SystemInfoService.netRxText },
+        { id: "therm", label: Lingo.s.wTherm,  desc: Lingo.s.wThermD, tag: SystemInfoService.cpuTemp + "C" },
+        { id: "gpu",   label: Lingo.s.wGpu,    desc: Lingo.s.wGpuD,    tag: SystemInfoService.gpuUsage + "%" },
+        { id: "logs",  label: Lingo.s.wLogs,   desc: Lingo.s.wLogsD,  tag: "Q:" + SystemInfoService.runQueueCount },
+        { id: "audio", label: Lingo.s.wAud,    desc: Lingo.s.wAudD, tag: AudioVisualizer.active ? Lingo.s.onW : Lingo.s.idle },
+        { id: "clock", label: Lingo.s.wClk,     desc: Lingo.s.wClkD, tag: Lingo.s.lvl }
     ]
 
     readonly property var windowLabels: ["22s", "45s", "90s", "3m"]
@@ -50,7 +50,7 @@ GlassCard {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[HUD.MATRIX // GRAPH_CTL]"
+                    text: Lingo.s.hudTitle
                     color: Theme.accentGreen
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeMedium
@@ -83,7 +83,7 @@ GlassCard {
             Text {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                text: "// SKIN"
+                text: Lingo.s.skinLabel
                 color: Theme.accentCyan
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
@@ -100,7 +100,7 @@ GlassCard {
 
                     IconButton {
                         required property string modelData
-                        text: modelData.toUpperCase()
+                        text: Lingo.skins[modelData].meta.label
                         active: HudLayout.skin === modelData
                         implicitWidth: 78
                         implicitHeight: 24
@@ -124,28 +124,28 @@ GlassCard {
             IconButton {
                 width: (parent.width - 18) / 4
                 height: 26
-                text: "ALL_ON"
+                text: Lingo.s.allOn
                 onClicked: HudLayout.setAllVisible(true)
             }
 
             IconButton {
                 width: (parent.width - 18) / 4
                 height: 26
-                text: "GRAPHS"
+                text: Lingo.s.graphs
                 onClicked: HudLayout.setGraphsOnly()
             }
 
             IconButton {
                 width: (parent.width - 18) / 4
                 height: 26
-                text: "MINIMAL"
+                text: Lingo.s.minimal
                 onClicked: HudLayout.setMinimal()
             }
 
             IconButton {
                 width: (parent.width - 18) / 4
                 height: 26
-                text: "ALL_OFF"
+                text: Lingo.s.allOff
                 iconColor: Theme.accentRed
                 onClicked: HudLayout.setAllVisible(false)
             }
@@ -230,7 +230,7 @@ GlassCard {
 
                         Text {
                             anchors.centerIn: parent
-                            text: cardRow.isOn ? "ON" : "OFF"
+                            text: cardRow.isOn ? Lingo.s.onW : Lingo.s.offW
                             color: cardRow.isOn ? Theme.fgInverse : Theme.fgMuted
                             font.family: Theme.fontMono
                             font.pixelSize: 9
@@ -263,7 +263,7 @@ GlassCard {
             Text {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                text: "// GRAPH_WINDOW"
+                text: Lingo.s.graphWin
                 color: Theme.accentCyan
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
@@ -299,14 +299,14 @@ GlassCard {
             IconButton {
                 width: (parent.width - 12) / 3
                 height: 28
-                text: "RESET_POS"
+                text: Lingo.s.resetPos
                 onClicked: HudLayout.reset()
             }
 
             IconButton {
                 width: (parent.width - 12) / 3
                 height: 28
-                text: HudLayout.welcomeSound ? "SFX:ON" : "SFX:OFF"
+                text: HudLayout.welcomeSound ? Lingo.s.sfxOn : Lingo.s.sfxOff
                 active: HudLayout.welcomeSound
                 onClicked: HudLayout.setWelcomeSound(!HudLayout.welcomeSound)
             }
@@ -314,7 +314,7 @@ GlassCard {
             IconButton {
                 width: (parent.width - 12) / 3
                 height: 28
-                text: "BOOT_FX"
+                text: Lingo.s.bootFx
                 onClicked: {
                     PanelManager.close();
                     Quickshell.execDetached(["quickshell", "ipc", "call", "welcome", "replay"]);
@@ -324,7 +324,7 @@ GlassCard {
 
         Text {
             width: parent.width
-            text: "TIP: SUPER+LMB DRAGS ANY CARD  //  SUPER+ALT+N TOGGLES PANEL"
+            text: Lingo.s.tip
             color: Theme.fgMuted
             font.family: Theme.fontMono
             font.pixelSize: 9

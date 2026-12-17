@@ -15,8 +15,8 @@ Item {
     readonly property int windowIndex: (SettingsService.values && SettingsService.values.hud_window !== undefined) ? SettingsService.values.hud_window : 1
     readonly property bool welcomeSound: (SettingsService.values && SettingsService.values.welcome_sound !== undefined) ? SettingsService.values.welcome_sound : true
 
-    // shell + boot skin: "hacker" | "space" | "abyss"
-    readonly property var skinIds: ["hacker", "space", "abyss"]
+    // shell + boot skin: every entry in quickshell/lingo.json
+    readonly property var skinIds: Lingo.ids
     readonly property string skin: {
         const v = SettingsService.values ? SettingsService.values.skin : undefined;
         return root.skinIds.indexOf(v) >= 0 ? v : "hacker";

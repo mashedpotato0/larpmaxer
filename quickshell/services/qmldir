@@ -11,4 +11,5 @@ singleton SettingsService 1.0 SettingsService.qml
 singleton WarpService 1.0 WarpService.qml
 singleton MetricsHistory 1.0 MetricsHistory.qml
 singleton AudioVisualizer 1.0 AudioVisualizer.qml
+singleton Lingo 1.0 Lingo.qml
 singleton HudLayout 1.0 HudLayout.qml

@@ -36,7 +36,7 @@ GlassCard {
                 }
 
                 Text {
-                    text: "[PROC.MAP // TASKS]"
+                    text: Lingo.s.winTitle
                     color: Theme.accentGreen
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeMedium
@@ -126,7 +126,7 @@ GlassCard {
 
                         Text {
                             width: parent.width
-                            text: modelData.title || "PROCESS"
+                            text: modelData.title || Lingo.s.process
                             color: Theme.fg
                             font.family: Theme.fontMono
                             font.pixelSize: Theme.fontSizeSmall
@@ -190,7 +190,7 @@ GlassCard {
             height: 60
             Text {
                 anchors.centerIn: parent
-                text: "[NO_ACTIVE_PROCESSES]"
+                text: Lingo.s.noProc
                 color: Theme.fgMuted
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeSmall
@@ -210,7 +210,7 @@ GlassCard {
             Text {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                text: "SELECT NODE TO FOCUS"
+                text: Lingo.s.focusHint
                 color: Theme.fgMuted
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
@@ -220,7 +220,7 @@ GlassCard {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "folder"
-                text: "[FS//OPEN]"
+                text: Lingo.s.fsOpen
                 implicitHeight: 22
                 onClicked: {
                     SystemInfoService.launchFileManager();

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import "../theme"
+import "../services"
 
 Rectangle {
     id: root
@@ -48,6 +49,7 @@ Rectangle {
     // whatever happens to the entrance animation (interrupted, window hidden mid-way, ...),
     // the card always ends fully visible and in place
     function settle() {
+        root.rotation = 0;
         root.opacity = 1.0;
         root.scale = 1.0;
         slide.x = 0;
@@ -60,7 +62,7 @@ Rectangle {
     function playEntrance() {
         if (!root.animateEntrance || !Theme.fxEnabled) return;
         failsafe.restart();
-        entranceAnim.restart();
+        root.entrance.restart();
     }
 
     Timer {
@@ -68,7 +70,7 @@ Rectangle {
         interval: 900
         repeat: false
         onTriggered: {
-            entranceAnim.stop();
+            root.entrance.stop();
             root.settle();
         }
     }
@@ -83,6 +85,27 @@ Rectangle {
         function onVisibleChanged() {
             if (root.Window.window && root.Window.window.visible) root.playEntrance();
         }
+    }
+
+    readonly property var entrance: Lingo.fx.style === "warp" ? warpAnim : (Lingo.fx.style === "dive" ? diveAnim : entranceAnim)
+
+    // space: falls out of hyperspace, spinning gently into place
+    ParallelAnimation {
+        id: warpAnim
+        onStopped: root.settle()
+        NumberAnimation { target: root; property: "opacity"; from: 0; to: 1; duration: 450 }
+        NumberAnimation { target: root; property: "scale"; from: 0.35; to: 1; duration: 700; easing.type: Easing.OutExpo }
+        NumberAnimation { target: root; property: "rotation"; from: -7; to: 0; duration: 700; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "flash"; from: 1; to: 0; duration: 700 }
+    }
+
+    // abyss: floats up from below and bobs, with a water line rising over it
+    ParallelAnimation {
+        id: diveAnim
+        onStopped: root.settle()
+        NumberAnimation { target: root; property: "opacity"; from: 0; to: 1; duration: 600; easing.type: Easing.InOutSine }
+        NumberAnimation { target: slide; property: "y"; from: 34; to: 0; duration: 800; easing.type: Easing.OutBack; easing.overshoot: 1.8 }
+        NumberAnimation { target: root; property: "wipe"; from: 1; to: 0; duration: 750; easing.type: Easing.InOutSine }
     }
 
     ParallelAnimation {
@@ -106,6 +129,10 @@ Rectangle {
     }
 
     // corner reticle brackets
+    Item {
+    anchors.fill: parent
+    visible: Lingo.fx.reticles
+    z: 5
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: root.reticleLen; height: 1; color: root.reticleColor; z: 5 }
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 1; height: root.reticleLen; color: root.reticleColor; z: 5 }
     Rectangle { anchors.top: parent.top; anchors.right: parent.right; width: root.reticleLen; height: 1; color: root.reticleColor; z: 5 }
@@ -114,6 +141,8 @@ Rectangle {
     Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 1; height: root.reticleLen; color: root.reticleColor; z: 5 }
     Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: root.reticleLen; height: 1; color: root.reticleColor; z: 5 }
     Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: 1; height: root.reticleLen; color: root.reticleColor; z: 5 }
+
+    }
 
     // entrance border flash
     Rectangle {
@@ -144,7 +173,7 @@ Rectangle {
         anchors.fill: parent
         clip: true
         enabled: false
-        visible: root.wipe < 1.0
+        visible: root.wipe < 1.0 && root.wipe > 0
         z: 7
 
         Rectangle {

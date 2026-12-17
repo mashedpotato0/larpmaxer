@@ -1,5 +1,6 @@
 import QtQuick
 import "../theme"
+import "../services"
 
 // Big readout text that periodically tears: red / cyan ghost layers jump sideways for a few frames.
 // Call glitch() to force one.
@@ -17,6 +18,9 @@ Item {
     property bool bursting: false
     property real jx: 0
     property real jy: 0
+    // crt: RGB tear.  warp: gravitational stretch.  dive: water ripple.
+    readonly property string style: Lingo.fx.style
+    readonly property real stretch: style === "warp" && bursting ? 1 + Math.abs(jy) / pixelSize * 6 : 1
     property int _ticks: 0
 
     implicitWidth: mainText.implicitWidth
@@ -34,8 +38,9 @@ Item {
         text: root.text
         color: Theme.accentRed
         opacity: 0.75
-        x: -root.jx
-        y: root.jy
+        x: root.style === "crt" ? -root.jx : 0
+        y: root.style === "crt" ? root.jy : 0
+        transform: Scale { yScale: root.stretch; origin.y: root.pixelSize / 2 }
         font.family: root.family
         font.pixelSize: root.pixelSize
         font.weight: root.weight
@@ -46,8 +51,9 @@ Item {
         text: root.text
         color: Theme.accentCyan
         opacity: 0.75
-        x: root.jx
-        y: -root.jy
+        x: root.style === "warp" ? 0 : root.jx
+        y: root.style === "crt" ? -root.jy : 0
+        transform: Scale { xScale: root.stretch; origin.x: mainText.width / 2 }
         font.family: root.family
         font.pixelSize: root.pixelSize
         font.weight: root.weight
@@ -57,7 +63,7 @@ Item {
         id: mainText
         text: root.text
         color: root.color
-        x: root.bursting ? root.jx * 0.35 : 0
+        x: root.bursting && root.style === "crt" ? root.jx * 0.35 : 0
         font.family: root.family
         font.pixelSize: root.pixelSize
         font.weight: root.weight
@@ -77,7 +83,7 @@ Item {
         repeat: true
         onTriggered: {
             root._ticks += 1;
-            if (root._ticks > 5) {
+            if (root._ticks > (root.style === "crt" ? 5 : 14)) {
                 burst.stop();
                 root.bursting = false;
                 root.jx = 0;
@@ -85,8 +91,14 @@ Item {
                 gap.interval = root.minGapMs + Math.random() * (root.maxGapMs - root.minGapMs);
                 gap.restart();
             } else {
-                root.jx = (Math.random() * 2 - 1) * (root.pixelSize * 0.10);
-                root.jy = (Math.random() * 2 - 1) * (root.pixelSize * 0.03);
+                if (root.style === "crt") {
+                    root.jx = (Math.random() * 2 - 1) * (root.pixelSize * 0.10);
+                    root.jy = (Math.random() * 2 - 1) * (root.pixelSize * 0.03);
+                } else {
+                    const swell = Math.sin(root._ticks / 15 * Math.PI);
+                    root.jx = Math.sin(root._ticks * 0.9) * swell * root.pixelSize * 0.07;
+                    root.jy = swell * root.pixelSize * 0.05;
+                }
             }
         }
     }

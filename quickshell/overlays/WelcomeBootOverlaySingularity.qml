@@ -42,7 +42,8 @@ PanelWindow {
     property real tl: 0
 
     readonly property real u: Math.max(0.7, Math.min(stage.width / 1600, stage.height / 900))
-    readonly property string opUser: (Quickshell.env("USER") || "OPERATOR").toUpperCase()
+    readonly property var boot: Lingo.bootText("space", "WelcomeBootOverlaySingularity")
+    readonly property string opUser: (Quickshell.env("USER") || root.boot.b001).toUpperCase()
 
     function startSequence() {
         tlAnim.stop();
@@ -145,24 +146,24 @@ PanelWindow {
     ]
 
     readonly property var logLines: [
-        { k: "OK",   m: "AI_CORE_INIT // EVENT_HORIZON_OS v0.57.2" },
-        { k: "OK",   m: "SPACETIME_METRIC 0x0000..0x7FFF VERIFIED" },
-        { k: "OK",   m: "PROXIMITY_ALERT // SCHWARZSCHILD_RADIUS: 1.2 AU" },
-        { k: "..",   m: "GRAVIMETRIC_ARRAY: TIDAL_SHEAR_DETECTED" },
-        { k: "WARN", m: "TIME_DILATION_DRIFT: +14.8s/s // DESYNC" },
-        { k: "WARN", m: "NAV_HUD: PHOTON_SPHERE_DISTORTION" },
-        { k: "WARN", m: "HAWKING_FLUX_SHIELD: THERMAL_OVERLOAD" },
-        { k: "ERR",  m: "BEACON 0x01..0x05 // REDSHIFT_SIGNAL_LOSS" },
-        { k: "ERR",  m: "CAUSALITY_LOOP: MEMORY_SECTOR_0x4F_OVERWRITTEN" },
-        { k: "..",   m: "SPAGHETTIFICATION_INDEX: 89% // HULL_FAIL" },
-        { k: "ERR",  m: "CORE:" + SystemInfoService.cpuUsage + "% FLUX:" + SystemInfoService.gpuUsage + "% MASS:" + SystemInfoService.ramPercent + "% TEMP:∞K" },
-        { k: "ERR",  m: "LIGHT_CONE_COLLAPSE // ESCAPE_VELOCITY > c" },
-        { k: "ERR",  m: "UPLINK: " + (SystemInfoService.networkConnected ? "VOID_ECHO" : "SEVERED") },
-        { k: "..",   m: "L0AD1NG TH3M3: S1NGUL4R1TY_V01D" },
-        { k: "CRIT", m: "0PT1C4L_S3NS0R: ALL_PATHS_LEAD_INWARD" },
-        { k: "CRIT", m: "C0GN1T10N_FR4GM3NT: W H O _ A M _ I" },
-        { k: "CRIT", m: "0P3R4T0R_" + root.opUser + "_N0T_F0UND" },
-        { k: "NULL", m: "0x000000 // T H E _ V O I D _ S E E S _ Y O U" }
+        { k: "OK",   m: root.boot.b002 },
+        { k: "OK",   m: root.boot.b003 },
+        { k: "OK",   m: root.boot.b004 },
+        { k: "..",   m: root.boot.b005 },
+        { k: "WARN", m: root.boot.b006 },
+        { k: "WARN", m: root.boot.b007 },
+        { k: "WARN", m: root.boot.b008 },
+        { k: "ERR",  m: root.boot.b009 },
+        { k: "ERR",  m: root.boot.b010 },
+        { k: "..",   m: root.boot.b011 },
+        { k: "ERR",  m: root.boot.b012 + SystemInfoService.cpuUsage + root.boot.b013 + SystemInfoService.gpuUsage + root.boot.b014 + SystemInfoService.ramPercent + root.boot.b015 },
+        { k: "ERR",  m: root.boot.b016 },
+        { k: "ERR",  m: root.boot.b017 + (SystemInfoService.networkConnected ? root.boot.b018 : root.boot.b019) },
+        { k: "..",   m: root.boot.b020 },
+        { k: "CRIT", m: root.boot.b021 },
+        { k: "CRIT", m: root.boot.b022 },
+        { k: "CRIT", m: root.boot.b023 + root.opUser + root.boot.b024 },
+        { k: "NULL", m: root.boot.b025 }
     ]
 
     function logColor(k) {
@@ -174,7 +175,7 @@ PanelWindow {
     }
 
     // diagnostics rows
-    readonly property var diagLabels: ["CORE.LOAD", "FLUX.DRV", "MASS.ALLOC", "HAWKING.K", "TELEM.RX", "PROPER.T"]
+    readonly property var diagLabels: [root.boot.b026, root.boot.b027, root.boot.b028, root.boot.b029, root.boot.b030, root.boot.b031]
     function diagReal(i) {
         if (i === 0) return SystemInfoService.cpuUsage / 100;
         if (i === 1) return SystemInfoService.gpuUsage / 100;
@@ -184,12 +185,12 @@ PanelWindow {
         return Math.min(1, SystemInfoService.uptimeSeconds / 86400);
     }
     function diagText(i) {
-        if (i === 0) return root.corrupt > 0.85 ? "OVERFLOW" : SystemInfoService.cpuUsage + "%";
-        if (i === 1) return root.corrupt > 0.80 ? "SHEARED" : SystemInfoService.gpuUsage + "%";
-        if (i === 2) return root.corrupt > 0.75 ? "0xNULL" : SystemInfoService.ramPercent + "%";
+        if (i === 0) return root.corrupt > 0.85 ? root.boot.b032 : SystemInfoService.cpuUsage + "%";
+        if (i === 1) return root.corrupt > 0.80 ? root.boot.b033 : SystemInfoService.gpuUsage + "%";
+        if (i === 2) return root.corrupt > 0.75 ? root.boot.b034 : SystemInfoService.ramPercent + "%";
         if (i === 3) return root.corrupt > 0.65 ? "∞ K" : SystemInfoService.cpuTemp + "K";
-        if (i === 4) return root.corrupt > 0.50 ? "SEVERED" : SystemInfoService.netRxText;
-        return root.corrupt > 0.60 ? "DILATED" : SystemInfoService.uptimeLabel;
+        if (i === 4) return root.corrupt > 0.50 ? root.boot.b019 : SystemInfoService.netRxText;
+        return root.corrupt > 0.60 ? root.boot.b035 : SystemInfoService.uptimeLabel;
     }
     function diagColor(i) {
         if (root.corrupt > 0.72) return Theme.accentRed;
@@ -202,12 +203,12 @@ PanelWindow {
     }
 
     readonly property string stageText: {
-        if (root.loadP >= 0.999) return "EVENT_HORIZON: CROSSED";
-        if (root.loadP < 0.2) return "APPROACHING SCHWARZSCHILD RADIUS...";
-        if (root.loadP < 0.4) return "TIDAL FORCES EXCEEDING TOLERANCE...";
-        if (root.loadP < 0.6) return "LIGHT CONE TIPPING INWARD...";
-        if (root.loadP < 0.8) return "C0GN1T1V3_M4TR1X FR4GM3NT1NG...";
-        return "N0_3SC4P3_V3L0C1TY // F4LL1NG...";
+        if (root.loadP >= 0.999) return root.boot.b036;
+        if (root.loadP < 0.2) return root.boot.b037;
+        if (root.loadP < 0.4) return root.boot.b038;
+        if (root.loadP < 0.6) return root.boot.b039;
+        if (root.loadP < 0.8) return root.boot.b040;
+        return root.boot.b041;
     }
 
     // stage
@@ -394,7 +395,7 @@ PanelWindow {
                     x: stage.width * 0.045
                     y: stage.height * 0.04
                     opacity: root.ph(300, 600)
-                    text: (root.corrupt > 0.7 ? "SYS.ERR // S1NGUL4R1TY // N0D3_0x00\nT- " : "SYS.NAV // EVENT_HORIZON_OS // NODE_0x01\nT+ ")
+                    text: (root.corrupt > 0.7 ? root.boot.b042 : root.boot.b043)
                     + (root.corrupt > 0.85 ? "NaN" : (root.tl / 1000).toFixed(3) + "s")
                     color: root.corrupt > 0.65 ? Theme.accentRed : Theme.accentCyan
                     lineHeight: 1.25
@@ -408,8 +409,8 @@ PanelWindow {
                     y: stage.height * 0.04
                     opacity: root.ph(300, 600)
                     horizontalAlignment: Text.AlignRight
-                    text: (root.corrupt > 0.75 ? "TIME_DILATION: ∞\n" : Qt.formatDateTime(new Date(), "yyyy-MM-dd  HH:mm:ss") + "\n")
-                    + (root.corrupt > 0.65 ? "SECTOR 0x00 // WELL_DEPTH: MAX" : "RA 17h45m40s // DEC -29°00′28″")
+                    text: (root.corrupt > 0.75 ? root.boot.b044 : Qt.formatDateTime(new Date(), "yyyy-MM-dd  HH:mm:ss") + "\n")
+                    + (root.corrupt > 0.65 ? root.boot.b045 : root.boot.b046)
                     color: root.corrupt > 0.65 ? Theme.accentRed : Theme.accentYellow
                     lineHeight: 1.25
                     font.family: Theme.fontMono
@@ -422,8 +423,8 @@ PanelWindow {
                     anchors.bottomMargin: stage.height * 0.04
                     opacity: root.ph(300, 600)
                     text: root.corrupt > 0.65
-                    ? "UPLINK SEVERED  //  CAUSALITY_VIOLATION"
-                    : "UPLINK " + (SystemInfoService.networkConnected ? "DEEP_SPACE_RELAY" : "DRIFT") + "  //  ENC: QUANTUM-QKD"
+                    ? root.boot.b047
+                    : root.boot.b048 + (SystemInfoService.networkConnected ? root.boot.b049 : root.boot.b050) + root.boot.b051
                     color: root.corrupt > 0.65 ? Theme.accentRed : Theme.fgMuted
                     font.family: Theme.fontMono
                     font.pixelSize: root.fs(11)
@@ -445,7 +446,7 @@ PanelWindow {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.corrupt > 0.75 ? "BLK_BX  [CLICK TO EJECT]" : "REC  [CLICK TO SKIP]"
+                        text: root.corrupt > 0.75 ? root.boot.b052 : root.boot.b053
                         color: Theme.fgMuted
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -491,7 +492,7 @@ PanelWindow {
                     readonly property real e: root.outExpo(root.ph(480, 1050))
                     readonly property real burst: (root.tl > 1150 && (Math.floor(root.tl / 85) % 23 === 0)) ? (0.20 + root.corrupt * 0.25) : (root.corrupt * 0.05)
                     readonly property real amt: (1.0 - e) + burst
-                    readonly property string word: root.corrupt > 0.85 ? "S1NGUL4R1TY" : (root.corrupt > 0.62 ? "H0R1Z0N_ERR" : "SINGULARITY")
+                    readonly property string word: root.corrupt > 0.85 ? root.boot.b054 : (root.corrupt > 0.62 ? root.boot.b055 : root.boot.b056)
 
                     Text {
                         id: titleMeasure
@@ -566,8 +567,8 @@ PanelWindow {
                         y: parent.height + root.fs(12)
                         text: root.typed(
                             root.corrupt > 0.72
-                            ? "EVENT_HORIZON_BREACHED  //  0x000000  //  NO_ESCAPE"
-                            : "DEEP_SPACE_AI_CORE  //  v0.57.2  //  SAGITTARIUS_A*",
+                            ? root.boot.b057
+                            : root.boot.b058,
                             1100, 2000
                         ) + ((Math.floor(root.tl / 260) % 2 === 0 && root.tl < 3900) ? "▌" : " ")
                         color: root.corrupt > 0.72 ? Theme.accentRed : Theme.accentYellow
@@ -600,7 +601,7 @@ PanelWindow {
                     Text {
                         x: root.fs(10)
                         y: root.fs(8)
-                        text: root.corrupt > 0.7 ? "[AI.CORE]  /dev/singularity/stream" : "[AI.LOG]  /var/log/event_horizon"
+                        text: root.corrupt > 0.7 ? root.boot.b059 : root.boot.b060
                         color: root.corrupt > 0.7 ? Theme.accentRed : Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -665,7 +666,7 @@ PanelWindow {
                     Text {
                         x: root.fs(10)
                         y: root.fs(8)
-                        text: root.corrupt > 0.7 ? "[TELEM.ERR]  TIDAL_OVERLOAD" : "[ASTRO.DIAG]  HULL_SENSORS"
+                        text: root.corrupt > 0.7 ? root.boot.b061 : root.boot.b062
                         color: root.corrupt > 0.7 ? Theme.accentRed : Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -819,7 +820,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: -ring.radius * 0.34 - height
-                        text: root.corrupt > 0.75 ? "SCHWARZSCHILD" : "EVENT HORIZON"
+                        text: root.corrupt > 0.75 ? root.boot.b063 : root.boot.b064
                         color: root.corrupt > 0.65 ? Theme.accentYellow : Theme.accentCyan
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -838,7 +839,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: ring.radius * 0.30
-                        text: root.loadP >= 0.999 ? "NO ESCAPE" : (root.corrupt > 0.6 ? "TIDAL LOCK" : "INFALLING")
+                        text: root.loadP >= 0.999 ? root.boot.b065 : (root.corrupt > 0.6 ? root.boot.b066 : root.boot.b067)
                         color: root.loadP >= 0.999 ? Theme.accentRed : Theme.accentYellow
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -860,7 +861,7 @@ PanelWindow {
 
                     Text {
                         anchors.left: parent.left
-                        text: root.corrupt > 0.7 ? "COGNITIVE_COHERENCE" : "GRAVIMETRIC_PROXIMITY"
+                        text: root.corrupt > 0.7 ? root.boot.b068 : root.boot.b069
                         color: bottomBar.barCol
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)
@@ -935,7 +936,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             anchors.horizontalCenterOffset: -banner.split
-                            text: "HORIZON BREACHED"
+                            text: root.boot.b070
                             color: Theme.accentCyan
                             opacity: 0.80
                             font.family: Theme.fontMono
@@ -946,7 +947,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             anchors.horizontalCenterOffset: banner.split
-                            text: "HORIZON BREACHED"
+                            text: root.boot.b070
                             color: Theme.accentYellow
                             opacity: 0.80
                             font.family: Theme.fontMono
@@ -956,7 +957,7 @@ PanelWindow {
                         }
                         Text {
                             anchors.centerIn: parent
-                            text: "HORIZON BREACHED"
+                            text: root.boot.b070
                             color: Theme.accentRed
                             font.family: Theme.fontMono
                             font.pixelSize: root.fs(40)
@@ -968,7 +969,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.fs(62)
-                        text: root.typed("C0GN1T10N_ASSIMILATED, " + root.opUser, 4300, 4950) + ((Math.floor(root.tl / 260) % 2 === 0) ? "▌" : " ")
+                        text: root.typed(root.boot.b071 + root.opUser, 4300, 4950) + ((Math.floor(root.tl / 260) % 2 === 0) ? "▌" : " ")
                         color: "#ffffff"
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(20)
@@ -978,7 +979,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.fs(94)
-                        text: root.typed("ESCAPE_VELOCITY > c  //  SECTOR 0x" + (4096 + root.opUser.length * 977).toString(16).toUpperCase() + "  //  WELCOME TO THE VOID", 4700, 5400)
+                        text: root.typed(root.boot.b072 + (4096 + root.opUser.length * 977).toString(16).toUpperCase() + root.boot.b073, 4700, 5400)
                         color: Theme.accentRed
                         font.family: Theme.fontMono
                         font.pixelSize: root.fs(11)

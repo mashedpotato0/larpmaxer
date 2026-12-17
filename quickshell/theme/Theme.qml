@@ -50,92 +50,10 @@ Item {
     readonly property bool isDark: (colors && colors.is_dark !== undefined) ? colors.is_dark : true
 
     // ---- skins -----------------------------------------------------------------
-    readonly property var spacePalette: ({
-        surface: "#07071a",
-        surface_container_lowest: "#03030d",
-        surface_container: "#0e0e26",
-        surface_container_high: "#171738",
-        surface_container_highest: "#22224d",
-        outline_variant: "#24245a",
-        outline: "#668f7bff",
-        primary: "#a78bfa",
-        accent_cyan: "#6ee7ff",
-        accent_sapphire: "#7c9cff",
-        accent_mauve: "#c4a5ff",
-        accent_peach: "#ffb86b",
-        accent_green: "#a78bfa",
-        accent_yellow: "#ffd27a",
-        accent_red: "#ff5c8a",
-        on_surface: "#e8e6ff",
-        text_subtle: "#b9b4e8",
-        text_muted: "#6e6a9e",
-        on_primary: "#07071a"
-    })
-    readonly property var abyssPalette: ({
-        surface: "#021219",
-        surface_container_lowest: "#010a0f",
-        surface_container: "#062029",
-        surface_container_high: "#0a2d39",
-        surface_container_highest: "#0f3b4a",
-        outline_variant: "#10404d",
-        outline: "#662ee6d6",
-        primary: "#2ee6d6",
-        accent_cyan: "#7fd4ff",
-        accent_sapphire: "#1fb5a8",
-        accent_mauve: "#7fd4ff",
-        accent_peach: "#ff9e64",
-        accent_green: "#2ee6d6",
-        accent_yellow: "#ffc857",
-        accent_red: "#ff6b5e",
-        on_surface: "#dcf7f5",
-        text_subtle: "#9fd3d4",
-        text_muted: "#4f8590",
-        on_primary: "#021219"
-    })
-    readonly property var spaceLightPalette: ({
-        surface: "#eceaf8",
-        surface_container_lowest: "#ffffff",
-        surface_container: "#e2dff3",
-        surface_container_high: "#d6d1ee",
-        surface_container_highest: "#c9c2e8",
-        outline_variant: "#b9b2dc",
-        outline: "#666b4fc4",
-        primary: "#5b3fb8",
-        accent_cyan: "#0e6f8f",
-        accent_sapphire: "#3b55b8",
-        accent_mauve: "#7a4fc0",
-        accent_peach: "#a85a10",
-        accent_green: "#5b3fb8",
-        accent_yellow: "#8a6100",
-        accent_red: "#c0245a",
-        on_surface: "#1c1438",
-        text_subtle: "#3f3568",
-        text_muted: "#6e6696",
-        on_primary: "#ffffff"
-    })
-    readonly property var abyssLightPalette: ({
-        surface: "#e2f4f5",
-        surface_container_lowest: "#ffffff",
-        surface_container: "#d3ecee",
-        surface_container_high: "#c2e3e6",
-        surface_container_highest: "#aed8dc",
-        outline_variant: "#9ccbd0",
-        outline: "#66007880",
-        primary: "#00707a",
-        accent_cyan: "#0b6499",
-        accent_sapphire: "#00625c",
-        accent_mauve: "#0b6499",
-        accent_peach: "#a84e12",
-        accent_green: "#00707a",
-        accent_yellow: "#835c00",
-        accent_red: "#b83227",
-        on_surface: "#04262e",
-        text_subtle: "#1d4a53",
-        text_muted: "#4f7880",
-        on_primary: "#ffffff"
-    })
-    readonly property var pal: HudLayout.skin === "space" ? (isDark ? spacePalette : spaceLightPalette)
-        : (HudLayout.skin === "abyss" ? (isDark ? abyssPalette : abyssLightPalette) : colors)
+    readonly property var pal: {
+        const p = Lingo.cur.palette;
+        return p ? (isDark ? p.dark : p.light) : colors;
+    }
 
     // void cyberdeck surfaces
     readonly property color bg: pal ? (pal.surface || "#05080a") : "#05080a"
@@ -186,11 +104,11 @@ Item {
     readonly property int clockY: colors ? (colors.suggested_clock_y || 60) : 60
 
     // sharp angular geometry
-    readonly property int radiusSmall: 0
-    readonly property int radiusMedium: 2
-    readonly property int radiusLarge: 2
-    readonly property int radiusCard: 2
-    readonly property int radiusPill: 2
+    readonly property int radiusSmall: Lingo.fx.radius > 2 ? Lingo.fx.radius / 2 : 0
+    readonly property int radiusMedium: Lingo.fx.radius
+    readonly property int radiusLarge: Lingo.fx.radius
+    readonly property int radiusCard: Lingo.fx.radius
+    readonly property int radiusPill: Lingo.fx.radius
 
     // bar sizing
     readonly property int barHeight: 36

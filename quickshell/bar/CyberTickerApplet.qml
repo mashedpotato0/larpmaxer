@@ -16,12 +16,12 @@ Rectangle {
     readonly property bool isNetActive: totalNet >= 12288
 
     readonly property string statusTag: {
-        if (SystemInfoService.cpuTemp >= 85) return "[THM.HI]";
-        if (SystemInfoService.cpuUsage >= 75) return "[CPU.HI]";
-        if (isNetActive) return "[PKT.IO]";
-        if (mode === 1) return "[MEM.DX]";
-        if (mode === 2) return "[IDS.OK]";
-        return "[SYS.OK]";
+        if (SystemInfoService.cpuTemp >= 85) return Lingo.s.tickTherm;
+        if (SystemInfoService.cpuUsage >= 75) return Lingo.s.tickCpu;
+        if (isNetActive) return Lingo.s.tickNet;
+        if (mode === 1) return Lingo.s.tickMem;
+        if (mode === 2) return Lingo.s.tickIds;
+        return Lingo.s.tickOk;
     }
 
     readonly property color tagColor: {
@@ -30,24 +30,9 @@ Rectangle {
         return Theme.accentGreen;
     }
 
-    readonly property var syscalls: [
-        "sys_epoll(4)",
-        "futex(0x1F)",
-        "mmap(0x7F00)",
-        "bpf_prog(OK)",
-        "ioctl_tty(0)",
-        "seccomp(PASS)",
-        "recvmsg(FD3)"
-    ]
+    readonly property var syscalls: Lingo.s.syscalls
 
-    readonly property var packets: [
-        "0x1F SYN>ACK",
-        "0x8A TLS_OK",
-        "0x3C NO_INTR",
-        "0xA4 PKT_CLR",
-        "0x5E ECC_VER",
-        "0xC2 SSH_KEY"
-    ]
+    readonly property var packets: Lingo.s.packets
 
     function nextTick() {
         tickIndex = (tickIndex + 1) % 64;

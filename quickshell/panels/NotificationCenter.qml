@@ -39,7 +39,7 @@ GlassCard {
                 }
 
                 Text {
-                    text: "[HUD.CTL // SYS_DAEMON]"
+                    text: Lingo.s.ncTitle
                     color: Theme.accentGreen
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeMedium
@@ -73,7 +73,7 @@ GlassCard {
                 spacing: 10
 
                 Text {
-                    text: "CPU:" + SystemInfoService.cpuUsage + "%"
+                    text: Lingo.s.cpu + SystemInfoService.cpuUsage + "%"
                     color: SystemInfoService.cpuUsage >= 75 ? Theme.accentRed : Theme.accentGreen
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny
@@ -81,7 +81,7 @@ GlassCard {
                 }
 
                 Text {
-                    text: "MEM:" + SystemInfoService.ramUsedGb.toFixed(1) + "/" + SystemInfoService.ramTotalGb.toFixed(0) + "G"
+                    text: Lingo.s.mem + SystemInfoService.ramUsedGb.toFixed(1) + "/" + SystemInfoService.ramTotalGb.toFixed(0) + "G"
                     color: SystemInfoService.ramPercent >= 80 ? Theme.accentYellow : Theme.accentCyan
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny
@@ -89,14 +89,14 @@ GlassCard {
                 }
 
                 Text {
-                    text: "THM:" + SystemInfoService.cpuTemp + "C"
+                    text: Lingo.s.thm + SystemInfoService.cpuTemp + "C"
                     color: SystemInfoService.cpuTemp >= 82 ? Theme.accentRed : Theme.fgSubtle
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny
                 }
 
                 Text {
-                    text: "UP:" + SystemInfoService.uptimeLabel
+                    text: Lingo.s.up + SystemInfoService.uptimeLabel
                     color: Theme.fgMuted
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny
@@ -115,7 +115,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 44
                 iconName: SystemInfoService.networkIcon
-                text: SystemInfoService.networkType === "wifi" ? "WLAN" : "ETH0"
+                text: SystemInfoService.networkType === "wifi" ? Lingo.s.wlan : Lingo.s.eth
                 active: SystemInfoService.networkConnected
                 onClicked: SystemInfoService.launchTerminal()
             }
@@ -124,7 +124,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 44
                 iconName: AudioService.volumeIcon
-                text: AudioService.muted ? "MUTE" : "AUD"
+                text: AudioService.muted ? Lingo.s.mute : Lingo.s.aud
                 active: !AudioService.muted
                 onClicked: AudioService.toggleMute()
             }
@@ -133,7 +133,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 44
                 iconName: NotificationService.dndEnabled ? "bell-off" : "bell"
-                text: "DND"
+                text: Lingo.s.dndShort
                 active: NotificationService.dndEnabled
                 onClicked: NotificationService.toggleDnd()
             }
@@ -142,7 +142,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 44
                 iconName: Theme.isDark ? "moon" : "sun"
-                text: Theme.isDark ? "DARK" : "LITE"
+                text: Theme.isDark ? Lingo.s.dark : Lingo.s.lite
                 active: Theme.isDark
                 onClicked: Theme.toggleDarkMode()
             }
@@ -151,7 +151,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 44
                 iconName: "camera"
-                text: "SNAP"
+                text: Lingo.s.snap
                 onClicked: {
                     HyprlandService.execApp("command -v grim >/dev/null 2>&1 && grim ~/screenshot-$(date +%s).png || true");
                     PanelManager.close();
@@ -162,7 +162,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 44
                 iconName: "cloud"
-                text: WarpService.isConnected ? "WRP:1" : "WRP:0"
+                text: WarpService.isConnected ? Lingo.s.wrpOn : Lingo.s.wrpOff
                 active: WarpService.isConnected
                 onClicked: WarpService.toggle()
             }
@@ -171,7 +171,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 44
                 iconName: "moon"
-                text: SystemInfoService.sleepTimerActive ? SystemInfoService.sleepTimerLabel : "IDLE"
+                text: SystemInfoService.sleepTimerActive ? SystemInfoService.sleepTimerLabel : Lingo.s.idle
                 active: SystemInfoService.sleepTimerActive
                 onClicked: SystemInfoService.cycleSleepTimer()
                 onRightClicked: {
@@ -183,7 +183,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 44
                 iconName: "lock"
-                text: "LOCK"
+                text: Lingo.s.lock
                 onClicked: {
                     SystemInfoService.lockSession();
                     PanelManager.close();
@@ -224,7 +224,7 @@ GlassCard {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "IDLE:"
+                        text: Lingo.s.idlePre
                         color: Theme.fg
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeTiny
@@ -249,7 +249,7 @@ GlassCard {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: modelData === 0 ? "OFF" : (modelData >= 60 ? (modelData / 60 + "H") : (modelData + "M"))
+                                text: modelData === 0 ? Lingo.s.offW : (modelData >= 60 ? (modelData / 60 + "H") : (modelData + "M"))
                                 color: (SystemInfoService.sleepTimerMinutes === modelData) ? Theme.fgInverse : Theme.fg
                                 font.family: Theme.fontMono
                                 font.pixelSize: 9
@@ -355,7 +355,7 @@ GlassCard {
                 spacing: 6
 
                 Text {
-                    text: "[MSG.LOG // QUEUE]"
+                    text: Lingo.s.msgTitle
                     color: Theme.accentCyan
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeSmall
@@ -385,7 +385,7 @@ GlassCard {
             IconButton {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[PURGE]"
+                text: Lingo.s.purge
                 iconName: "trash"
                 iconSize: 12
                 implicitHeight: 22
@@ -444,7 +444,7 @@ GlassCard {
                             Text {
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "[" + (modelData.appName || "SYS").toUpperCase() + "]"
+                                text: "[" + (modelData.appName || Lingo.s.sys).toUpperCase() + "]"
                                 color: Theme.accentCyan
                                 font.family: Theme.fontMono
                                 font.pixelSize: Theme.fontSizeTiny
@@ -508,7 +508,7 @@ GlassCard {
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "[QUEUE_EMPTY // 0x00]"
+                    text: Lingo.s.empty
                     color: Theme.fgMuted
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny
@@ -531,7 +531,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 28
                 iconName: "lock"
-                text: "LOCK"
+                text: Lingo.s.lock
                 onClicked: {
                     SystemInfoService.lockSession();
                     PanelManager.close();
@@ -542,7 +542,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 28
                 iconName: "moon"
-                text: SystemInfoService.sleepTimerActive ? SystemInfoService.sleepTimerLabel : "IDLE"
+                text: SystemInfoService.sleepTimerActive ? SystemInfoService.sleepTimerLabel : Lingo.s.idle
                 active: SystemInfoService.sleepTimerActive
                 onClicked: SystemInfoService.cycleSleepTimer()
                 onRightClicked: {
@@ -554,7 +554,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 28
                 iconName: "reboot"
-                text: "BOOT"
+                text: Lingo.s.boot
                 onClicked: {
                     SystemInfoService.reboot();
                     PanelManager.close();
@@ -565,7 +565,7 @@ GlassCard {
                 width: (parent.width - 18) / 4
                 height: 28
                 iconName: "power"
-                text: "HALT"
+                text: Lingo.s.halt
                 iconColor: Theme.accentRed
                 onClicked: {
                     SystemInfoService.poweroff();

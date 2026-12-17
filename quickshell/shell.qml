@@ -68,8 +68,7 @@ ShellRoot {
 
     Process {
         id: bootAudioProc
-        command: ["pw-play", root.welcomeSoundDir + (HudLayout.skin === "space" ? "singularity_boot.wav"
-            : (HudLayout.skin === "abyss" ? "abyss_boot.wav" : "boot_master.wav"))]
+        command: ["pw-play", root.welcomeSoundDir + Lingo.meta.bootSound]
         onExited: root._welcomeSoundPlaying = false
     }
 

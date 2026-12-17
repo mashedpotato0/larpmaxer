@@ -1,5 +1,6 @@
 import QtQuick
 import "../theme"
+import "../services"
 
 // Text that "decrypts" into place whenever `target` changes: random glyphs resolve left to right.
 // Use it exactly like Text, but bind `target` instead of `text`.
@@ -7,18 +8,23 @@ Text {
     id: root
 
     property string target: ""
-    property int stepMs: 28
+    property int stepMs: Lingo.fx.stepMs
     property int steps: 12                       // ticks to fully resolve, regardless of length
-    readonly property string glyphs: "01ABCDEF23456789#$%&*<>/|+=-"
+    readonly property string glyphs: Lingo.fx.glyphs
 
     property int _revealed: 0
     property int _stride: 1
 
     function _scrambled(n) {
-        let out = root.target.substring(0, n);
-        for (let i = n; i < root.target.length; i++) {
-            let c = root.target.charAt(i);
-            out += (c === " ") ? " " : root.glyphs.charAt(Math.floor(Math.random() * root.glyphs.length));
+        // n = how many characters are resolved; the skin decides where they appear from
+        const len = root.target.length, mode = Lingo.fx.reveal;
+        let out = "";
+        for (let i = 0; i < len; i++) {
+            const c = root.target.charAt(i);
+            const done = mode === "rtl" ? i >= len - n
+                : mode === "center" ? Math.abs(i - (len - 1) / 2) < n / 2
+                : i < n;
+            out += (done || c === " ") ? c : root.glyphs.charAt(Math.floor(Math.random() * root.glyphs.length));
         }
         return out;
     }

@@ -31,7 +31,7 @@ Rectangle {
                 let out = text.trim();
                 if (out.startsWith("CONNECTED")) {
                     root.isConnected = true;
-                    let name = out.split(":")[1] || "TUN";
+                    let name = out.split(":")[1] || Lingo.s.tun;
                     name = name.replace(".ovpn", "").split(".")[0];
                     name = name.replace("-free-", "-");
                     if (name.length > 7) name = name.substring(0, 7);
@@ -69,7 +69,7 @@ Rectangle {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: root.isConnected ? root.currentServer : "TUN"
+            text: root.isConnected ? root.currentServer : Lingo.s.tun
             color: root.isConnected ? Theme.accentGreen : Theme.fgMuted
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny

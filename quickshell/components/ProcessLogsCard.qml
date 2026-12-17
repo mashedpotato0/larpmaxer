@@ -55,7 +55,7 @@ Rectangle {
     Component.onCompleted: root._applyPower()
 
     // corner reticles
-    readonly property real reticle: 7 + 5 * Theme.pulse(2, 0.3)
+    readonly property real reticle: Lingo.fx.reticles ? 7 + 5 * Theme.pulse(2, 0.3) : 0
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: root.reticle; height: 2; color: Theme.accentCyan; z: 5 }
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 2; height: root.reticle; color: Theme.accentCyan; z: 5 }
     Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: root.reticle; height: 2; color: Theme.accentGreen; z: 5 }
@@ -96,7 +96,7 @@ Rectangle {
         Text {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: "[PROC.LOGS // QUEUE]"
+            text: Lingo.s.logsTitle
             color: Theme.accentCyan
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny
@@ -109,7 +109,7 @@ Rectangle {
             spacing: 6
 
             Text {
-                text: "RUNQ:" + SystemInfoService.runQueueCount + "/" + SystemInfoService.totalTaskCount
+                text: Lingo.s.runq + SystemInfoService.runQueueCount + "/" + SystemInfoService.totalTaskCount
                 color: SystemInfoService.runQueueCount >= 6 ? Theme.accentYellow : Theme.accentGreen
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
@@ -117,7 +117,7 @@ Rectangle {
             }
 
             Text {
-                text: "LD:" + SystemInfoService.loadAvg1m
+                text: Lingo.s.load + SystemInfoService.loadAvg1m
                 color: Theme.fgSubtle
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
@@ -138,7 +138,7 @@ Rectangle {
 
         Text {
             anchors.left: parent.left
-            text: "STATE   PID     PROCESS"
+            text: Lingo.s.colsL
             color: Theme.fgMuted
             font.family: Theme.fontMono
             font.pixelSize: 9
@@ -146,7 +146,7 @@ Rectangle {
         }
         Text {
             anchors.right: parent.right
-            text: "CPU%   AGE"
+            text: Lingo.s.colsR
             color: Theme.fgMuted
             font.family: Theme.fontMono
             font.pixelSize: 9
@@ -271,7 +271,7 @@ Rectangle {
         Text {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: root.paused ? "[PAUSED // CLICK TO RESUME]" : (ma.containsMouse ? "CLICK:HOLD  R-CLICK:BTOP" : "LATEST EXEC & RUNQ STREAM")
+            text: root.paused ? Lingo.s.logPaused : (ma.containsMouse ? Lingo.s.logHint : Lingo.s.logIdle)
             color: root.paused ? Theme.accentYellow : (ma.containsMouse ? Theme.accentCyan : Theme.fgMuted)
             font.family: Theme.fontMono
             font.pixelSize: 9
@@ -280,7 +280,7 @@ Rectangle {
         Text {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: root.paused ? "HELD" : "LIVE"
+            text: root.paused ? Lingo.s.held : Lingo.s.live
             color: root.paused ? Theme.accentYellow : Theme.accentGreen
             font.family: Theme.fontMono
             font.pixelSize: 9

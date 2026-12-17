@@ -31,7 +31,7 @@ Rectangle {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: BluetoothService.enabled ? "BT" : "Off"
+            text: BluetoothService.enabled ? Lingo.s.bt : Lingo.s.btOff
             color: BluetoothService.enabled ? Theme.fg : Theme.fgMuted
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeSmall

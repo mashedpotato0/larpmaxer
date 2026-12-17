@@ -1,4 +1,5 @@
 #!/bin/bash
+source "$HOME/.config/hypr/scripts/lingo.sh"
 
 CONF_FILE="$HOME/.config/hypr/hyprpaper.conf"
 SCRIPT_DIR="$HOME/.config/hypr/scripts"
@@ -21,11 +22,8 @@ if [ "$1" == "--startup" ]; then
     [ "$MODE" = "light" ] && VARIANT="light"
 
     SKIN=$(jq -r '.skin // "hacker"' "$HOME/.config/quickshell/settings.json" 2>/dev/null)
-    case "$SKIN" in
-        space) PREFIX="blackhole"; GEN="gen_blackhole_wall.py" ;;
-        abyss) PREFIX="submarine"; GEN="gen_submarine_wall.py" ;;
-        *)     PREFIX="circuit";   GEN="gen_circuit_wall.py" ;;
-    esac
+    PREFIX=$(jq -r --arg s "$SKIN" '.skins[$s].meta.wallPrefix // "circuit"' "$HOME/.config/quickshell/lingo.json")
+    GEN=$(jq -r --arg s "$SKIN" '.skins[$s].meta.wallScript // "gen_circuit_wall.py"' "$HOME/.config/quickshell/lingo.json")
 
     "$PY_BIN" "$SCRIPT_DIR/$GEN" --mode both --out-dir "$WALLPAPER_DIR" >/dev/null 2>&1 || true
 
@@ -33,7 +31,7 @@ if [ "$1" == "--startup" ]; then
         LAST_WALL=$(grep '^\$wall =' "$CONF_FILE" | cut -d'=' -f2 | xargs)
     fi
 
-    if [ -z "$LAST_WALL" ] || [ ! -f "$LAST_WALL" ] || [[ "$(basename "$LAST_WALL")" =~ ^(circuit|blackhole|submarine)_ ]]; then
+    if [ -z "$LAST_WALL" ] || [ ! -f "$LAST_WALL" ] || jq -e --arg n "$(basename "$LAST_WALL")" 'any(.skins[].meta.wallPrefix; . as $p | $n | startswith($p + "_"))' "$HOME/.config/quickshell/lingo.json" >/dev/null; then
         LAST_WALL="$WALLPAPER_DIR/${PREFIX}_${VARIANT}.png"
     fi
 
@@ -87,10 +85,10 @@ EOCONF
 
     quickshell ipc call wallpaper reload >/dev/null 2>&1 || true
     "$SCRIPT_DIR/colr.sh" "$NEW_WALLPAPER"
-    notify-send "Wallpaper & Theme Updated" "Set to: $(basename "$NEW_WALLPAPER")"
+    notify-send "$(lingo nWallTitle)" "$(lingo nWallSet) $(basename "$NEW_WALLPAPER")"
     exit 0
 fi
 
 # --- IF NO ARGUMENTS: LAUNCH THUNAR AT WALLPAPERS FOLDER ---
-notify-send "Wallpaper Selector" "Right-click any image in Thunar and choose 'Set as Wallpaper & Theme'"
+notify-send "$(lingo nPickTitle)" "$(lingo nPickBody)"
 thunar "$WALLPAPER_DIR" &

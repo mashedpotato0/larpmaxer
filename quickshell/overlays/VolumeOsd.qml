@@ -79,7 +79,7 @@ PanelWindow {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: AudioService.muted ? "[MUTE]" : ("AUD:" + AudioService.volumePercent + "%")
+                text: AudioService.muted ? Lingo.s.muteTag : (Lingo.s.audPre + AudioService.volumePercent + "%")
                 color: AudioService.muted ? Theme.accentRed : Theme.accentCyan
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny

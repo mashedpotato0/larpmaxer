@@ -16,8 +16,8 @@ Rectangle {
 
     readonly property int epochSec: Math.floor(clock.date.getTime() / 1000)
     readonly property string extraTag: {
-        if (extraMode === 1) return "EP:" + epochSec;
-        if (extraMode === 2) return "UP:" + SystemInfoService.uptimeLabel;
+        if (extraMode === 1) return Lingo.s.epoch + epochSec;
+        if (extraMode === 2) return Lingo.s.up + SystemInfoService.uptimeLabel;
         return "0x" + epochSec.toString(16).toUpperCase();
     }
 

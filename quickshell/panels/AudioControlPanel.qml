@@ -38,7 +38,7 @@ GlassCard {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[AUD.MIX // PIPEWIRE]"
+                    text: Lingo.s.audTitle
                     color: Theme.accentCyan
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeRegular
@@ -71,7 +71,7 @@ GlassCard {
 
             Text {
                 anchors.right: parent.right
-                text: AudioService.muted ? "[MUTE]" : (AudioService.volumePercent + "%")
+                text: AudioService.muted ? Lingo.s.muteTag : (AudioService.volumePercent + "%")
                 color: AudioService.muted ? Theme.accentRed : Theme.accentGreen
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeSmall
@@ -93,7 +93,7 @@ GlassCard {
             spacing: 6
 
             IconButton {
-                text: "MUTE"
+                text: Lingo.s.mute
                 active: AudioService.muted
                 implicitWidth: 50
                 implicitHeight: 26
@@ -135,7 +135,7 @@ GlassCard {
             visible: AudioService.availableSinks.length > 0
 
             Text {
-                text: "// OUTPUT_SINKS"
+                text: Lingo.s.sinks
                 color: Theme.fgMuted
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
@@ -205,7 +205,7 @@ GlassCard {
             visible: AudioService.playbackStreams && AudioService.playbackStreams.length > 0
 
             Text {
-                text: "// AUDIO_STREAMS"
+                text: Lingo.s.streams
                 color: Theme.fgMuted
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
@@ -264,7 +264,7 @@ GlassCard {
                                 id: streamVolText
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.muted ? "MUTE" : (Math.round(streamCard.displayVolume * 100) + "%")
+                                text: modelData.muted ? Lingo.s.mute : (Math.round(streamCard.displayVolume * 100) + "%")
                                 color: modelData.muted ? Theme.accentRed : Theme.accentCyan
                                 font.family: Theme.fontMono
                                 font.pixelSize: Theme.fontSizeTiny
@@ -327,7 +327,7 @@ GlassCard {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "MIC_INPUT"
+                    text: Lingo.s.micIn
                     color: Theme.fg
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeTiny
@@ -337,7 +337,7 @@ GlassCard {
             IconButton {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[TOGGLE_MUTE]"
+                text: Lingo.s.toggleMute
                 implicitHeight: 24
                 onClicked: AudioService.toggleMicMute()
             }

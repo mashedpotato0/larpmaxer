@@ -35,11 +35,39 @@ WALLPAPER_DIR = os.path.expanduser("~/.config/hypr/wallpapers")
 GEN_CIRCUIT_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen_circuit_wall.py")
 
 
-SKIN_WALLS = {
-    "hacker": ("circuit", "gen_circuit_wall.py"),
-    "space": ("blackhole", "gen_blackhole_wall.py"),
-    "abyss": ("submarine", "gen_submarine_wall.py"),
-}
+LINGO_FILE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../quickshell/lingo.json")
+if not os.path.exists(LINGO_FILE):
+    LINGO_FILE = os.path.expanduser("~/.config/quickshell/lingo.json")
+with open(LINGO_FILE, encoding="utf-8") as f:
+    SKINS = json.load(f)["skins"]
+SKIN_WALLS = {k: (v["meta"]["wallPrefix"], v["meta"]["wallScript"]) for k, v in SKINS.items()}
+
+
+def write_skin_files(skin):
+    """Lock screen text (hyprlock) and window animations (hyprland) for the active skin."""
+    base = SKINS["hacker"]
+    text = {**base["text"], **SKINS[skin].get("text", {})}
+    anim = {**base["hypr"], **SKINS[skin].get("hypr", {})}
+    conf_dir = os.path.expanduser("~/.config/hypr/conf")
+    os.makedirs(conf_dir, exist_ok=True)
+    user = os.environ.get("USER", "operator")
+    with open(os.path.join(conf_dir, "skin.conf"), "w", encoding="utf-8") as f:
+        for name, key in (("skinKey", "lockKey"), ("skinFail", "lockFail"), ("skinDate", "lockDate"),
+                          ("skinNode", "lockNode"), ("skinClock", "lockClock")):
+            value = text[key].replace("{user}", user).replace("#", "##")
+            f.write(f"${name} = {value}\n")
+    lines = []
+    for name in ("curve", "overshoot", "exit"):
+        a, b, c, d = anim[name]
+        lines.append(f'hl.curve("skin_{name}", {{ type = "bezier", points = {{ {{{a}, {b}}}, {{{c}, {d}}} }} }})')
+    for leaf, curve in (("windowsIn", "overshoot"), ("windowsOut", "exit"), ("layers", "curve"), ("workspaces", "curve")):
+        speed, style = anim[leaf]
+        leaves = {"layers": ("layersIn", "layersOut"), "workspaces": ("workspaces", "workspacesIn", "workspacesOut")}.get(leaf, (leaf,))
+        for one in leaves:
+            lines.append(f'hl.animation({{ leaf = "{one}", enabled = true, speed = {speed}, bezier = "skin_{curve}", style = "{style}" }})')
+    lines.append(f'hl.animation({{ leaf = "borderangle", enabled = true, speed = {anim["borderangle"]}, bezier = "linear", style = "loop" }})')
+    with open(os.path.join(conf_dir, "skin.lua"), "w") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 def current_skin():
@@ -1118,6 +1146,8 @@ if __name__ == "__main__":
             mode = "light"
         elif os.path.exists(arg):
             wp_path = os.path.abspath(arg)
+
+    write_skin_files(skin)
 
     # save active mode
     os.makedirs(os.path.dirname(THEME_MODE_FILE), exist_ok=True)
