@@ -322,4 +322,33 @@ Item {
             anchors.fill: parent
         }
     }
+
+    // 11. Keybind cheat sheet (Centered, SUPER+period)
+    PanelWindow {
+        id: keybindsWin
+        screen: root.targetScreen
+
+        anchors {
+            top: true
+        }
+
+        margins {
+            top: root.topMarginVal + 24
+        }
+
+        implicitWidth: screen ? Math.min(1140, screen.width - 40) : 1140
+        implicitHeight: screen ? Math.min(keybindsCard.implicitHeight, screen.height - root.topMarginVal - 48) : keybindsCard.implicitHeight
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "qs-keybinds-panel"
+        WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        visible: PanelManager.currentPanel === "keybinds"
+        onVisibleChanged: if (visible) keybindsCard.reset()
+
+        KeybindsPanel {
+            id: keybindsCard
+            anchors.fill: parent
+        }
+    }
 }

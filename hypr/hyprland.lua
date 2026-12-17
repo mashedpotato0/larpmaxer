@@ -390,6 +390,9 @@ hl.bind(mainMod .. " + ALT + D", hl.dsp.exec_cmd(dim_toggle))
 hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd("quickshell ipc call welcome replay"))
 hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd("quickshell ipc call panel toggle hudconfig"))
 
+-- keybind cheat sheet
+hl.bind(mainMod .. " + period", hl.dsp.exec_cmd("quickshell ipc call panel toggle keybinds"))
+
 -- quickshell fx engine: SUPER+ALT+F = all motion on/off, SUPER+ALT+G = always-on loops on/off
 hl.bind(mainMod .. " + ALT + F", hl.dsp.exec_cmd("quickshell ipc call fx toggle"))
 hl.bind(mainMod .. " + ALT + G", hl.dsp.exec_cmd("quickshell ipc call fx continuous"))
@@ -466,7 +469,7 @@ hl.window_rule({
 })
 
 -- layer rules: blur + ignore_alpha (the old "ignorezero") for the Quickshell HUD and Rofi
-local hud_layers = "^(quickshell-bar|quickshell-toasts|qs-audio-panel|qs-brightness-panel|qs-wifi-panel|qs-bluetooth-panel|qs-calendar-panel|qs-notification-center|qs-power-panel|qs-media-panel|qs-windows-panel|qs-hudconfig-panel|qs-volume-osd|qs-brightness-osd|rofi)$"
+local hud_layers = "^(quickshell-bar|quickshell-toasts|qs-audio-panel|qs-brightness-panel|qs-wifi-panel|qs-bluetooth-panel|qs-calendar-panel|qs-notification-center|qs-power-panel|qs-media-panel|qs-windows-panel|qs-hudconfig-panel|qs-keybinds-panel|qs-volume-osd|qs-brightness-osd|rofi)$"
 
 hl.layer_rule({
     name         = "cyber-hud-blur",
@@ -486,7 +489,7 @@ hl.layer_rule({
 -- so the compositor only fades them to avoid double motion
 hl.layer_rule({
     name      = "cyber-qs-overlays-fade",
-    match     = { namespace = "^(qs-(audio|brightness|wifi|bluetooth|calendar|power|media|windows|hudconfig)-panel|qs-notification-center|qs-volume-osd|qs-brightness-osd|qs-welcome-boot|quickshell-toasts)$" },
+    match     = { namespace = "^(qs-(audio|brightness|wifi|bluetooth|calendar|power|media|windows|hudconfig|keybinds)-panel|qs-notification-center|qs-volume-osd|qs-brightness-osd|qs-welcome-boot|quickshell-toasts)$" },
     animation = "fade",
 })
 
