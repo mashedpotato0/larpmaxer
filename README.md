@@ -1,61 +1,94 @@
-# Singularity - Hyprland & Quickshell Desktop Environment
+# larpskin — Hyprland & Quickshell Desktop Environment
 
-A dynamic, OLED-black themed desktop environment powered by Hyprland and Quickshell on Arch Linux.
+A skinnable, shader-enhanced Hyprland and Quickshell desktop environment for Arch Linux featuring procedural wallpapers, real-time HUD telemetry, audio visualization, animated boot overlays, and dynamic Material You theming.[cite: 3, 4]
 
 ---
 
 > [!NOTE]
-> **Hardware & Display Scaling**
-> This configuration was created and tuned for my personal laptop featuring a 16" 2560x1600 240Hz display scaled at `1.667`.
-> If you have a different monitor resolution or experience scaling issues, you can easily adjust your display settings:
-> - Open [`~/.config/hypr/hyprland.lua`](file:///home/mash/.config/hypr/hyprland.lua)
-> - Edit the `hl.monitor` block at the top of the file:
->   ```lua
->   hl.monitor({
->       output   = "",          -- leave empty or specify your output from 'hyprctl monitors'
->       mode     = "preferred", -- e.g. "1920x1080@60" or "preferred"
->       position = "0x0",
->       scale    = 1.0,         -- adjust scale factor (1.0 for 100%, 1.25, 1.5, 2.0, etc.)
->   })
->   ```
-> - Reload with `hyprctl reload` or press `Super + M` to restart.
+> **Display Scaling**
+> Default wallpaper and monitor settings are tuned for a 16" `2560x1600@240Hz` panel scaled at `1.667`.[cite: 3]
+> To adjust for your monitor, edit the `hl.monitor` block in `~/.config/hypr/hyprland.lua` and run `hyprctl reload`.[cite: 3] You can also pass `--width` and `--height` to `./install.sh` when generating procedural wallpapers.[cite: 1]
 
 ---
 
 ## Overview
 
-- **Window Manager**: Hyprland (Wayland compositor)
-- **Status Bar & UI Widgets**: Quickshell (QML-based top bar, control center, notification toasts, overlays, and wallpaper clock)
-- **Terminal**: Kitty with dynamic color scheme
-- **Application Launcher & Clipboard**: Rofi (Wayland) with Cliphist
-- **File Manager**: Thunar with custom actions
-- **Screen Locker**: Hyprlock with dynamic wallpaper blur and styling
-- **Idle Daemon**: Hypridle with media playback suppression and live timeout adjustment
-- **VPN Manager**: Integrated OpenVPN interactive manager and top-bar applet
-- **Theme Generator**: Material You color extraction script (`color.py`) dynamically deriving palettes from active wallpapers
-
+- **Window Manager**: Hyprland (Lua-configured) with custom GLSL screen shaders (`cyberdeck.frag`, `crt_cyberdeck.frag`)[cite: 3, 4]
+- **Shell & HUD**: Quickshell (QML top bar, telemetry & cyber ticker applets, audio visualizer, process logs, metric graphs, notification center, and animated boot overlays)[cite: 3, 4]
+- **Skin Engine**: Switchable skins defined in `quickshell/lingo.json` controlling palettes, UI/lock/notification copy, FX styles, animations, boot sequences, and boot audio[cite: 3]
+- **Procedural Wallpapers**: Python generators for dark and light variants (`circuit`, `blackhole`, `submarine`)[cite: 4]
+- **Terminal & Launcher**: Kitty, Rofi (Wayland), and Cliphist clipboard manager[cite: 3]
+- **File Manager**: Thunar with thumbnail previews (`tumbler`, `ffmpegthumbnailer`)[cite: 2, 3]
+- **Lock & Idle**: Hyprlock and Hypridle with media-playback suppression[cite: 3]
+- **Networking & VPN**: NetworkManager, Cloudflare WARP quick toggle, and interactive OpenVPN manager[cite: 3]
 
 ---
 
 ## Repository Structure
 
-```
+```text
 .
-├── .config/
-│   ├── hypr/            # hyprland lua config, hyprlock, hypridle, hyprpaper, and scripts
-│   ├── quickshell/      # quickshell bar, widgets, services, panels, and settings
-│   ├── kitty/           # terminal emulator configuration and color schemes
-│   ├── rofi/            # application launcher, clipboard manager, and themes
-│   ├── Thunar/          # thunar custom actions (set wallpaper, terminal)
-│   ├── gtk-3.0/         # gtk3 theme and css
-│   ├── gtk-4.0/         # gtk4 theme and css
-│   ├── btop/            # btop system monitor theme
-│   ├── fish/            # fish shell configuration
-│   └── fontconfig/      # font rendering settings
-├── wallpapers/          # default wallpaper collection
-├── install.sh           # automated installer script
-└── README.md            # documentation and guide
-```
+├── hypr/
+│   ├── conf/            # colors.conf/lua, skin.conf/lua
+│   ├── shaders/         # crt_cyberdeck.frag, cyberdeck.frag
+│   ├── scripts/         # wallpaper generators, theme/color scripts, shader/dim/vpn/rofi helpers
+│   ├── wallpapers/      # generated dark & light wallpapers (circuit, blackhole, submarine)
+│   ├── hyprland.lua     # main Hyprland configuration
+│   ├── hypridle.conf    # idle daemon config
+│   ├── hyprlock.conf    # lock screen config
+│   ├── hyprpaper.conf   # wallpaper daemon config
+│   └── theme_mode       # active theme state
+├── quickshell/
+│   ├── bar/             # top bar applets (workspaces, media, telemetry, ticker, vpn, warp, etc.)
+│   ├── components/      # AudioVizCard, MetricGraph, ProcessLogsCard, GlitchText, ScrambleText, etc.
+│   ├── overlays/        # WelcomeBootOverlay*, WelcomeSkins, BootSlash, Volume/Brightness OSDs
+│   ├── panels/          # HudConfigPanel, ControlPanels, Audio, Wifi, Bluetooth, Calendar, etc.
+│   ├── services/        # hud_telemetry.py, AudioVisualizer, HudLayout, Lingo, MetricsHistory, etc.
+│   ├── sounds/          # boot and dismiss WAV effects
+│   ├── theme/           # Theme.qml
+│   ├── background/      # desktop background layer
+│   ├── toasts/          # notification toast overlay
+│   ├── lingo.json       # skin definitions (meta, palette, fx, hypr, text, boot)
+│   ├── colors.json      # active generated palette
+│   ├── settings.json    # persisted user settings
+│   └── shell.qml        # Quickshell entry point
+├── extras/
+│   ├── flags/           # brave/chromium/electron Wayland flags
+│   ├── fontconfig/      # fonts.conf
+│   ├── kitty/           # kitty.conf & colors.conf
+│   ├── rofi/            # launcher & clipboard themes
+│   └── wireplumber/     # ALSA/WirePlumber config (50-alsa-config.conf)
+├── install.sh           # Arch Linux installer
+└── README.md
+```[cite: 3, 4]
+
+---
+
+## Installation
+
+```bash
+git clone <your-repo-url> ~/larpskin
+cd ~/larpskin
+chmod +x install.sh
+./install.sh
+```[cite: 3]
+
+### Installer Options
+
+| Flag | Description |
+| --- | --- |
+| `--symlink` | Symlink `hypr/` and `quickshell/` from the repo into `~/.config` (default)[cite: 1] |
+| `--copy` | Copy `hypr/` and `quickshell/` into `~/.config` instead of symlinking[cite: 1] |
+| `--no-packages` | Skip `pacman`, AUR, and Python package installation[cite: 1] |
+| `--no-services` | Skip enabling systemd system and user services[cite: 1] |
+| `--skip-wallpapers` | Keep existing images in `hypr/wallpapers/` without regenerating |
+| `--width N` / `--height N` | Override resolution for generated wallpapers[cite: 1] |
+| `--yes`, `-y` | Pass `--noconfirm` to `pacman` / AUR helper[cite: 1] |
+| `--dry-run` | Preview actions without modifying the system[cite: 1] |
+
+Existing configs in `~/.config` are automatically backed up to `~/.config/larpskin_backup_<timestamp>/`.[cite: 1]
+
+Companion configs in `extras/` (`kitty`, `rofi`, `fontconfig`, `wireplumber`, `*-flags.conf`) are copied rather than symlinked so runtime theme generators can update generated color files cleanly.[cite: 1]
 
 ---
 
@@ -64,175 +97,69 @@ A dynamic, OLED-black themed desktop environment powered by Hyprland and Quicksh
 ### Core Navigation
 | Shortcut | Action |
 | --- | --- |
-| `Super` (tap) | Toggle application launcher (Rofi) |
-| `Super + T` | Open Kitty terminal |
-| `Super + Q` / `Super + C` | Close active window |
-| `Super + E` | Open Thunar file manager |
-| `Super + W` | Open web browser (Brave) |
-| `Super + L` | Lock screen (Hyprlock) |
-| `Super + V` | Open clipboard manager |
-| `Alt + W` | Open wallpaper selector & theme generator |
-| `Super + F` | Toggle fullscreen |
-| `Super + Space` | Toggle floating window |
-| `Super + Left/Right/Up/Down` | Move focus |
-| `Super + [1-9]` | Switch to workspace 1-9 |
-| `Super + Shift + [1-9]` | Move window to workspace 1-9 |
-| `Super + Left Click Drag` | Move window |
-| `Super + Right Click Drag` | Resize window |
+| `Super` (tap) | Toggle Rofi application launcher[cite: 3] |
+| `Super + T` | Open Kitty terminal[cite: 3] |
+| `Super + Q` / `Super + C` | Close active window[cite: 3] |
+| `Super + E` | Open Thunar file manager[cite: 3] |
+| `Super + W` | Open web browser[cite: 3] |
+| `Super + L` | Lock screen (Hyprlock)[cite: 3] |
+| `Super + V` | Open clipboard manager[cite: 3] |
+| `Alt + W` | Open wallpaper selector & theme generator[cite: 3] |
+| `Super + F` | Toggle fullscreen[cite: 3] |
+| `Super + Space` | Toggle floating window[cite: 3] |
+| `Super + Left/Right/Up/Down` | Move focus[cite: 3] |
+| `Super + [1-9]` | Switch to workspace 1–9[cite: 3] |
+| `Super + Shift + [1-9]` | Move window to workspace 1–9[cite: 3] |
 
-### Media & Hardware (Laptop Fn Keys)
-> [!TIP]
-> The `XF86` shortcuts below correspond to your laptop's standard **Fn** function keys (e.g. `Fn + F1` through `Fn + F12` or dedicated media/volume keys).
-
+### Cyberdeck / HUD & Effects
 | Shortcut | Action |
 | --- | --- |
-| `Print` | Interactive screenshot (area select) |
-| `Shift + Print` / `Super + Print` | Fullscreen screenshot |
-| `XF86AudioRaiseVolume` (`Fn + Vol+`) | Volume up (+5%) |
-| `XF86AudioLowerVolume` (`Fn + Vol-`) | Volume down (-5%) |
-| `XF86AudioMute` (`Fn + Mute`) | Toggle audio mute |
-| `XF86AudioMicMute` (`Fn + MicMute`) | Toggle microphone mute |
-| `XF86MonBrightnessUp` (`Fn + Bright+`) | Brightness up (+5%) |
-| `XF86MonBrightnessDown` (`Fn + Bright-`) | Brightness down (-5%) |
-| `XF86AudioPlay` / `Pause` | Toggle media playback |
-| `XF86AudioNext` | Next media track |
-| `XF86AudioPrev` | Previous media track |
+| `Super + Alt + N` | Open HUD Config & Skin selector (`HudConfigPanel`)[cite: 1, 3, 4] |
+| `Super + Alt + S` | Toggle CRT / Cyberdeck GLSL screen shader (`toggle_shader.sh`)[cite: 1, 4] |
+| `Super + Alt + D` | Toggle screen dim overlay (`toggle_dim.sh`)[cite: 1, 4] |
+| `Super + Alt + W` | Trigger welcome boot overlay FX[cite: 1] |
+
+### Media & Hardware
+| Shortcut | Action |
+| --- | --- |
+| `Print` | Area screenshot[cite: 3] |
+| `Shift + Print` / `Super + Print` | Fullscreen screenshot[cite: 3] |
+| `XF86AudioRaiseVolume` / `LowerVolume` | Volume ±5%[cite: 3] |
+| `XF86AudioMute` / `MicMute` | Toggle output / mic mute[cite: 3] |
+| `XF86MonBrightnessUp` / `Down` | Brightness ±5%[cite: 3] |
+| `XF86AudioPlay` / `Next` / `Prev` | Media playback controls[cite: 3] |
 
 ---
 
-## Quickshell Features & Architecture
+## Skins (`quickshell/lingo.json`)
 
-### 1. Top Bar
-- **Launcher Icon**: Left-click launches Rofi menu, right-click opens Power & Session menu.
-- **Workspaces**: Real-time workspace indicators with active pill animations.
-- **Active Window**: Displays current window title and icon.
-- **Media Pill**: Music controls with track info, play/pause toggle, and hover popup.
-- **Applets**: OpenVPN, Wi-Fi, Volume, Brightness, Battery percentage, and Notification bell.
-- **Clock**: Digital time with calendar popup on click.
+Pick a skin in the `Super + Alt + N` panel.[cite: 3] Each entry under `skins` holds:[cite: 3]
 
-### 2. Control Center
-- Open by clicking the battery, network, or notification bell applet.
-- **Quick Toggles**: Wi-Fi, Sound, DND, Dark/Light mode, Screenshot, Cloudflare WARP, Sleep, Lock.
-- **Sleep & Idle Management**:
-  - Left-click **Sleep** tile: cycles idle sleep timeout (`Off`, `5m`, `10m`, `15m`, `30m`, `45m`, `60m`).
-  - Right-click **Sleep** tile: opens expandable chip selector.
-  - Automatically suppresses sleep/lock if audio or video is actively playing.
-- **Sliders**: Smooth interactive volume and brightness sliders.
-- **Notifications**: Scrollable notifications list with clear button.
+| Block | What it controls |
+| --- | --- |
+| `meta` | Button label, wallpaper prefix and generator, boot overlay, boot sound[cite: 3] |
+| `palette` | `dark` / `light` colors (omit to derive from the active wallpaper)[cite: 3] |
+| `fx` | `style` (`crt`, `warp`, `dive`), corner radius, scramble and falling glyphs[cite: 3] |
+| `hypr` | Window, layer, and workspace animations[cite: 3] |
+| `text` | UI, lock screen, and notification strings[cite: 3] |
+| `boot` | Boot screen lines[cite: 3] |
 
-### 3. Dynamic Wallpaper Theming & Clock
-- Uses `materialyoucolor` to extract tonal palettes from wallpapers.
-- Automatically places the desktop clock widget in the least busy region of the wallpaper.
-- Applies colors across Hyprland borders, Quickshell UI, Kitty terminal, Rofi launcher, and GTK themes.
-- **Changing Wallpaper**:
-  - Press `Alt + W` to select a wallpaper from `~/wallpapers/`.
-  - In **Thunar file manager**: simply **right-click on any image** (`.png`, `.jpg`, `.jpeg`, `.webp`, `.bmp`) and choose **"Set as Wallpaper & Theme"** to apply it instantly.
-
-### 4. Settings Persistence
-- Preferences (such as DND state, theme mode, and idle sleep timeout) automatically save to `~/.config/quickshell/settings.json` and restore on startup.
+**Adding a skin:** copy an existing entry, rename its key, and customize it.[cite: 3] Missing `text`, `fx`, `hypr`, and `meta` keys fall back to `hacker`.[cite: 3] New wallpaper generators, boot sounds, or boot animations are separate files; a new boot overlay must also be registered in `quickshell/overlays/WelcomeSkins.qml`.[cite: 3, 4]
 
 ---
 
-## Wallpaper Source
+## VPN & Proxy Setup
 
-- **Default Wallpaper**: [Black Clover: The Reincarnation Arc by ury-deviantart](https://www.deviantart.com/ury-deviantart/art/Black-Clover-The-Reincarnation-Arc-821199253)
-- Located in `wallpapers/` within this repository and automatically deployed to `~/wallpapers/` by the installer.
-
----
-
-## VPN & Proxy Setup Guide
-
-### 1. Cloudflare WARP (Quick Toggle)
-The desktop includes an integrated Cloudflare WARP toggle in the Control Center:
-- **Toggle**: Click the **WARP** tile in the Control Center to connect/disconnect.
-- **Initial Setup**: If `warp-cli` is not installed or configured, clicking the tile launches the setup assistant script (`~/.config/hypr/scripts/install_warp.sh`).
-- **Service**: Ensure the daemon is running:
+### Cloudflare WARP
+- Toggle via the **WARP** applet/tile in the bar or Control Center.[cite: 3, 4]
+- If not registered yet, run:[cite: 3]
   ```bash
   sudo systemctl enable --now warp-svc.service
   warp-cli registration new
   warp-cli mode warp
-  ```
+  ```[cite: 3]
 
-### 2. OpenVPN Manager (Top Bar)
-The top bar includes a dedicated OpenVPN interactive manager and live status indicator:
-1. **Save Config Files**:
-   Create the directory and copy your `.ovpn` files:
-   ```bash
-   mkdir -p ~/Downloads/vpn
-   # or
-   mkdir -p ~/vpn
-   ```
-   Place all your `.ovpn` files inside `~/Downloads/vpn/` (or `~/vpn/`).
-
-2. **Connecting & Disconnecting**:
-   - **Connect / Switch Server**: Click the **VPN** applet in the top bar. A terminal window with an interactive menu will appear allowing you to select and connect to any server.
-   - **Disconnect**: **Right-click** the **VPN** applet in the top bar to disconnect immediately.
-
----
-
-## Installation
-
-### 1. Clone & Run Installer
-```bash
-git clone git@github.com:mashedpotato0/singularity.git ~/singularity
-cd ~/singularity
-chmod +x install.sh
-./install.sh
-```
-
-*(Or via HTTPS: `git clone https://github.com/mashedpotato0/singularity.git ~/singularity`)*
-
-The installer will:
-1. Display a summary of all components and prompt for confirmation before proceeding.
-2. Check for `yay` or `paru` and prompt to install one if neither is found.
-3. Install all official dependencies via `pacman` (Hyprland, Kitty, Rofi, OpenVPN, Dialog, etc.).
-4. Install `quickshell-git` and `cloudflare-warp-bin` via the AUR helper.
-5. Install required Python libraries (`materialyoucolor`, `pillow`).
-6. **Configuration Backup & Deployment Prompt**:
-   - **Option 1**: Full backup of `~/.config` to `~/.config.backup.<timestamp>`.
-   - **Option 2**: Backup only affected directories to `~/.config-backup-<timestamp>`.
-   - **Option 3 (Warning)**: Completely replace configs without backup (deletes old configurations).
-   - **Option 4**: Cancel installation.
-7. Deploy configuration directories to `~/.config/`.
-8. Deploy default wallpapers to `~/wallpapers/` and initialize the dynamic theme.
-
----
-
-## Post-Install Steps
-
-1. **Enable System Services**:
-   ```bash
-   sudo systemctl enable --now NetworkManager
-   sudo systemctl enable --now bluetooth
-   sudo systemctl enable --now warp-svc.service
-   systemctl --user enable --now pipewire wireplumber
-   ```
-
-2. **Add Wallpapers**:
-   Place additional wallpapers in `~/wallpapers/` or `~/wallpapers/desktop/`.
-
-3. **Generate Initial Theme**:
-   Press `Alt + W` in Hyprland or run:
-   ```bash
-   bash ~/.config/hypr/scripts/wall.sh --startup
-   ```
-
-4. **Launch Hyprland**:
-   Log in through your display manager (e.g., `ly`, `sddm`, `gdm`) or run `Hyprland` from a TTY.
-
-## Skins (`quickshell/lingo.json`)
-
-Pick a skin in the `Super + Alt + N` panel. Each entry under `skins` holds:
-
-| Block | What it controls |
-| --- | --- |
-| `meta` | button label, wallpaper prefix and generator, boot overlay, boot sound |
-| `palette` | `dark` / `light` colors (omit to use the wallpaper colors) |
-| `fx` | `style` (`crt`, `warp`, `dive`), corner radius, scramble and falling glyphs |
-| `hypr` | window, layer and workspace animations |
-| `text` | every UI, lock screen and notification string |
-| `boot` | boot screen lines |
-
-**Adding a skin:** copy an entry, rename its key and edit it. Missing `text`, `fx`, `hypr` and `meta` keys fall back to `hacker`.
-A new wallpaper generator, boot sound or boot animation is a separate file. A new boot animation also needs registering in `overlays/WelcomeSkins.qml`.
-If you reuse a boot overlay, your `boot` keys override its owner's lines.
+### OpenVPN Manager
+- Place `.ovpn` profiles in `~/Downloads/vpn/` or `~/vpn/`.[cite: 3]
+- **Left-click** the VPN applet in the top bar to open the interactive server menu.[cite: 3]
+- **Right-click** the VPN applet to disconnect.[cite: 3]

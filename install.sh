@@ -8,6 +8,7 @@ BACKUP_DIR="$CONFIG_DIR/larpskin_backup_$(date +%Y%m%d_%H%M%S)"
 MODE="symlink"
 INSTALL_PKGS=1
 ENABLE_SERVICES=1
+GEN_WALLS=1
 AUTO_YES=0
 DRY_RUN=0
 WALL_W=0
@@ -17,15 +18,16 @@ usage() {
     cat <<'EOF'
 Usage: ./install.sh [OPTIONS]
 
-Install the Cyberdeck Hyprland + Quickshell configuration on Arch Linux.
+Install the larpskin (Cyberdeck) Hyprland + Quickshell configuration on Arch Linux.
 
 Options:
   --symlink          Symlink hypr/ and quickshell/ from repo (default)
   --copy             Copy hypr/ and quickshell/ into ~/.config instead of symlinking
   --no-packages      Skip pacman / AUR / pip package installation
   --no-services      Skip systemd system & user service enablement
-  --width N          Override circuit wallpaper width (default: auto-detect)
-  --height N         Override circuit wallpaper height (default: auto-detect)
+  --skip-wallpapers  Use existing wallpapers in hypr/wallpapers/ without regenerating
+  --width N          Override generated wallpaper width (default: auto-detect)
+  --height N         Override generated wallpaper height (default: auto-detect)
   --yes, -y          Pass --noconfirm to pacman / AUR helper
   --dry-run          Print actions without modifying the system
   --help, -h         Show this help message
@@ -38,26 +40,27 @@ while [ $# -gt 0 ]; do
         --copy) MODE="copy" ;;
         --no-packages) INSTALL_PKGS=0 ;;
         --no-services) ENABLE_SERVICES=0 ;;
+        --skip-wallpapers) GEN_WALLS=0 ;;
         --width) WALL_W="${2:-0}"; shift ;;
         --height) WALL_H="${2:-0}"; shift ;;
         --yes|-y) AUTO_YES=1 ;;
         --dry-run) DRY_RUN=1 ;;
         --help|-h) usage; exit 0 ;;
-        *) echo "Unknown option: $1"; usage; exit 1 ;;
+        *) echo "unknown option: $1"; usage; exit 1 ;;
     esac
     shift
 done
 
 if [ "$(id -u)" -eq 0 ]; then
-    echo "Error: run install.sh as your normal user (not root). sudo will be used where needed."
+    echo "error: run install.sh as your normal user, not root"
     exit 1
 fi
 
-log()  { printf '[INSTALL] %s\n' "$*"; }
-warn() { printf '[WARN]    %s\n' "$*" >&2; }
+log()  { printf '[install] %s\n' "$*"; }
+warn() { printf '[warn]    %s\n' "$*" >&2; }
 run()  {
     if [ "$DRY_RUN" -eq 1 ]; then
-        printf '[DRY-RUN] %s\n' "$*"
+        printf '[dry-run] %s\n' "$*"
     else
         "$@"
     fi
@@ -67,11 +70,11 @@ PACMAN_PKGS=(
     hyprland hyprlock hypridle hyprpaper hyprpolkitagent
     xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     qt5-wayland qt6-wayland
-    quickshell rofi kitty thunar jq
+    quickshell rofi kitty thunar tumbler ffmpegthumbnailer jq
     pipewire pipewire-audio pipewire-pulse pipewire-alsa pipewire-jack wireplumber
     playerctl cava
     grim slurp wl-clipboard cliphist libnotify brightnessctl
-    networkmanager bluez bluez-utils blueman kdeconnect gnome-keyring
+    networkmanager openvpn dialog bluez bluez-utils blueman kdeconnect gnome-keyring
     python python-psutil python-pip
     adwaita-fonts adwaita-icon-theme breeze-icons gnome-themes-extra
     ttf-dejavu noto-fonts noto-fonts-emoji
@@ -79,19 +82,19 @@ PACMAN_PKGS=(
 
 OPTIONAL_AUR_PKGS=(
     voxtype-bin
-    warp-cli
+    cloudflare-warp-bin
 )
 
 install_packages() {
     if ! command -v pacman >/dev/null 2>&1; then
-        warn "pacman not found; skipping system package installation."
+        warn "pacman not found; skipping system package installation"
         return
     fi
 
     local pac_flags=(--needed)
     [ "$AUTO_YES" -eq 1 ] && pac_flags+=(--noconfirm)
 
-    log "Installing core Arch packages via pacman..."
+    log "installing core arch packages via pacman"
     run sudo pacman -S "${pac_flags[@]}" "${PACMAN_PKGS[@]}"
 
     local aur_helper=""
@@ -103,27 +106,27 @@ install_packages() {
     done
 
     if [ -n "$aur_helper" ]; then
-        log "Checking optional AUR packages via $aur_helper..."
+        log "checking optional aur packages via $aur_helper"
         for pkg in "${OPTIONAL_AUR_PKGS[@]}"; do
             if ! pacman -Qi "$pkg" >/dev/null 2>&1; then
                 if [ "$AUTO_YES" -eq 1 ]; then
-                    run "$aur_helper" -S --needed --noconfirm "$pkg" || warn "Optional AUR package $pkg failed; continuing."
+                    run "$aur_helper" -S --needed --noconfirm "$pkg" || warn "optional aur package $pkg failed"
                 else
                     read -r -p "Install optional AUR package '$pkg'? [y/N] " ans || ans="n"
                     if [[ "$ans" =~ ^[Yy]$ ]]; then
-                        run "$aur_helper" -S --needed "$pkg" || warn "Optional AUR package $pkg failed; continuing."
+                        run "$aur_helper" -S --needed "$pkg" || warn "optional aur package $pkg failed"
                     fi
                 fi
             fi
         done
     else
-        warn "No AUR helper (paru/yay) found; skipping optional AUR packages (${OPTIONAL_AUR_PKGS[*]})."
+        warn "no aur helper found; skipping optional aur packages (${OPTIONAL_AUR_PKGS[*]})"
     fi
 }
 
 setup_python_venv() {
     local venv_dir="$REPO_DIR/hypr/scripts/.venv"
-    log "Setting up Python venv at $venv_dir..."
+    log "setting up python venv at $venv_dir"
     if [ ! -x "$venv_dir/bin/python" ]; then
         run python3 -m venv "$venv_dir"
     fi
@@ -131,17 +134,17 @@ setup_python_venv() {
         "$venv_dir/bin/pip" install --upgrade pip >/dev/null
         "$venv_dir/bin/pip" install --quiet pillow numpy opencv-python-headless materialyoucolor
     else
-        printf '[DRY-RUN] %s\n' "$venv_dir/bin/pip install pillow numpy opencv-python-headless materialyoucolor"
+        printf '[dry-run] %s\n' "$venv_dir/bin/pip install pillow numpy opencv-python-headless materialyoucolor"
     fi
 }
 
 backup_target() {
     local target="$1"
-    if [ -e "$target" ] || [ -L "$target" ]; then
+    if [ -e "$target" ] \vert{}\vert{} [ -L "$target" ]; then
         local rel="${target#"$CONFIG_DIR"/}"
         local dest="$BACKUP_DIR/$rel"
         run mkdir -p "$(dirname "$dest")"
-        log "Backing up $target -> $dest"
+        log "backing up $target ->$dest"
         run mv "$target" "$dest"
     fi
 }
@@ -150,16 +153,16 @@ deploy_dir() {
     local src="$1"
     local dst="$2"
     if [ "$MODE" = "symlink" ] && [ -L "$dst" ] && [ "$(readlink -f "$dst")" = "$(readlink -f "$src")" ]; then
-        log "Symlink already in place: $dst -> $src"
+        log "symlink already in place: $dst ->$src"
         return
     fi
     backup_target "$dst"
     run mkdir -p "$(dirname "$dst")"
     if [ "$MODE" = "symlink" ]; then
-        log "Symlinking $dst -> $src"
+        log "symlinking $dst ->$src"
         run ln -s "$src" "$dst"
     else
-        log "Copying $src -> $dst"
+        log "copying $src ->$dst"
         run cp -a "$src" "$dst"
     fi
 }
@@ -173,13 +176,13 @@ deploy_extra_file() {
 }
 
 deploy_configs() {
-    log "Deploying configs ($MODE mode)..."
+    log "deploying configs ($MODE mode)"
     run mkdir -p "$CONFIG_DIR"
 
     deploy_dir "$REPO_DIR/hypr" "$CONFIG_DIR/hypr"
     deploy_dir "$REPO_DIR/quickshell" "$CONFIG_DIR/quickshell"
 
-    # Companion configs (copied so runtime tools can update generated color files cleanly)
+    # copy companion configs so runtime color generators can update them directly
     if [ -d "$REPO_DIR/extras/kitty" ]; then
         backup_target "$CONFIG_DIR/kitty"
         run cp -a "$REPO_DIR/extras/kitty" "$CONFIG_DIR/kitty"
@@ -201,9 +204,10 @@ deploy_configs() {
         [ -f "$f" ] && deploy_extra_file "$f" "$CONFIG_DIR/$(basename "$f")"
     done
 
-    # Ensure script permissions
     if [ "$DRY_RUN" -eq 0 ]; then
-        chmod +x "$REPO_DIR"/hypr/scripts/*.sh "$REPO_DIR"/hypr/scripts/*.py "$REPO_DIR"/quickshell/services/hud_telemetry.py 2>/dev/null || true
+        chmod +x "$REPO_DIR"/hypr/scripts/*.sh \
+                 "$REPO_DIR"/hypr/scripts/*.py \
+                 "$REPO_DIR"/quickshell/services/hud_telemetry.py 2>/dev/null || true
     fi
 }
 
@@ -216,8 +220,16 @@ generate_wallpapers_and_theme() {
         gen_args+=(--width "$WALL_W" --height "$WALL_H")
     fi
 
-    log "Generating code-driven dark & light circuit wallpapers..."
-    run "$py_bin" "$REPO_DIR/hypr/scripts/gen_circuit_wall.py" "${gen_args[@]}"
+    if [ "$GEN_WALLS" -eq 1 ]; then
+        for script in gen_circuit_wall.py gen_blackhole_wall.py gen_submarine_wall.py; do
+            if [ -f "$REPO_DIR/hypr/scripts/$script" ]; then
+                log "generating wallpapers with $script"
+                run "$py_bin" "$REPO_DIR/hypr/scripts/$script" "${gen_args[@]}" \vert{}\vert{} warn "$script failed; continuing"
+            fi
+        done
+    else
+        log "skipping wallpaper generation"
+    fi
 
     if [ "$DRY_RUN" -eq 0 ]; then
         cat > "$CONFIG_DIR/hypr/hyprpaper.conf" <<EOCONF
@@ -227,19 +239,19 @@ wallpaper = eDP-1,\$wall
 splash = 0
 EOCONF
         printf 'cyberdeck\n' > "$CONFIG_DIR/hypr/theme_mode"
-        "$CONFIG_DIR/hypr/scripts/colr.sh" --cyberdeck || warn "colr.sh --cyberdeck returned non-zero (expected if no active Hyprland session)."
+        "$CONFIG_DIR/hypr/scripts/colr.sh" --cyberdeck || warn "colr.sh --cyberdeck returned non-zero (expected outside an active hyprland session)"
     else
-        printf '[DRY-RUN] write %s/hypr/hyprpaper.conf & apply cyberdeck theme\n' "$CONFIG_DIR"
+        printf '[dry-run] write %s/hypr/hyprpaper.conf and apply cyberdeck theme\n' "$CONFIG_DIR"
     fi
 }
 
 enable_services() {
     if ! command -v systemctl >/dev/null 2>&1; then
-        warn "systemctl not found; skipping service setup."
+        warn "systemctl not found; skipping service setup"
         return
     fi
 
-    log "Enabling required system services..."
+    log "enabling required system services"
     local sys_units=(NetworkManager.service bluetooth.service)
     if command -v lspci >/dev/null 2>&1 && lspci | grep -qi nvidia; then
         if systemctl list-unit-files nvidia-persistenced.service >/dev/null 2>&1; then
@@ -249,11 +261,11 @@ enable_services() {
 
     for unit in "${sys_units[@]}"; do
         if systemctl list-unit-files "$unit" >/dev/null 2>&1; then
-            run sudo systemctl enable --now "$unit" || warn "Failed to enable $unit"
+            run sudo systemctl enable --now "$unit" || warn "failed to enable $unit"
         fi
     done
 
-    log "Enabling required user services..."
+    log "enabling required user services"
     local user_units=(
         pipewire.socket
         pipewire-pulse.socket
@@ -264,7 +276,7 @@ enable_services() {
     )
     for unit in "${user_units[@]}"; do
         if systemctl --user list-unit-files "$unit" >/dev/null 2>&1; then
-            run systemctl --user enable --now "$unit" 2>/dev/null || run systemctl --user enable "$unit" || warn "Could not enable user unit $unit"
+            run systemctl --user enable --now "$unit" 2>/dev/null || run systemctl --user enable "$unit" || warn "could not enable user unit $unit"
         fi
     done
 
@@ -277,8 +289,8 @@ enable_services() {
 }
 
 main() {
-    log "Cyberdeck Hyprland + Quickshell Installer"
-    log "Repo: $REPO_DIR -> Target: $CONFIG_DIR"
+    log "larpskin hyprland + quickshell installer"
+    log "repo: $REPO_DIR -> target:$CONFIG_DIR"
 
     [ "$INSTALL_PKGS" -eq 1 ] && install_packages
     setup_python_venv
@@ -286,11 +298,11 @@ main() {
     generate_wallpapers_and_theme
     [ "$ENABLE_SERVICES" -eq 1 ] && enable_services
 
-    log "Installation complete."
+    log "installation complete"
     if [ -d "$BACKUP_DIR" ]; then
-        log "Backups saved to: $BACKUP_DIR"
+        log "backups saved to: $BACKUP_DIR"
     fi
-    log "Keybinds: SUPER+ALT+N (HUD Graph Matrix) | SUPER+ALT+S (CRT Shader) | SUPER+ALT+D (Dim) | SUPER+ALT+W (Welcome FX)"
+    log "keybinds: SUPER+ALT+N (hud & skins) | SUPER+ALT+S (crt shader) | SUPER+ALT+D (dim) | SUPER+ALT+W (welcome fx)"
 }
 
 main
