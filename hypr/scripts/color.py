@@ -221,7 +221,13 @@ def generate_palette(image_path, is_dark=True, cyberdeck=False):
     try:
         clock_x, clock_y = find_optimal_clock_position(image_path)
 
-        if cyberdeck and is_dark:
+        qs_settings = os.path.expanduser("~/.config/quickshell/settings.json")
+        active_skin = "hacker"
+        if os.path.exists(qs_settings):
+            with open(qs_settings, encoding="utf-8") as sf:
+                active_skin = json.load(sf).get("skin", "hacker")
+        skin_pal = SKINS.get(active_skin, {}).get("palette", {}).get("dark" if is_dark else "light")
+        if cyberdeck and is_dark and not skin_pal:
             top_colors = []
             palette = {
                 "source_color": 0xFF00FF41,
@@ -566,10 +572,25 @@ def generate_palette(image_path, is_dark=True, cyberdeck=False):
         with open(QS_COLORS_FILE, "w") as f:
             json.dump(json_data, f, indent=4)
 
+        if skin_pal:
+            def _argb(hx):
+                h = hx.lstrip("#")
+                if len(h) == 6:
+                    return int("FF" + h, 16)
+                return int(h, 16)
+            for k, v in skin_pal.items():
+                palette[k] = _argb(v)
+            if "surface" in skin_pal:
+                palette["background"] = _argb(skin_pal["surface"])
+            if "accent_cyan" in skin_pal:
+                palette["secondary"] = _argb(skin_pal["accent_cyan"])
+            if "accent_red" in skin_pal:
+                palette["error"] = _argb(skin_pal["accent_red"])
+
         # --- Write Kitty Colors ---
         os.makedirs(os.path.dirname(KITTY_COLORS_FILE), exist_ok=True)
 
-        if cyberdeck and is_dark:
+        if False:
             kitty_map = {
                 "background": 0xFF05080A,
                 "foreground": 0xFFD8FFE4,
@@ -685,7 +706,26 @@ def generate_palette(image_path, is_dark=True, cyberdeck=False):
                 key = f"color{i}"
                 f.write(f"{key:<7} {simple_hex_from_argb(kitty_map[key])}\n")
 
-        generate_rofi_theme(image_path, is_dark=is_dark, cyberdeck=cyberdeck)
+        generate_rofi_theme(image_path, is_dark=is_dark, cyberdeck=False)
+        rofi_colors_file = os.path.expanduser("~/.config/rofi/shared/colors.rasi")
+        os.makedirs(os.path.dirname(rofi_colors_file), exist_ok=True)
+        bg = simple_hex_from_argb(palette["background"])
+        bg_alt = simple_hex_from_argb(palette["surface_container"])
+        fg = simple_hex_from_argb(palette["on_surface"])
+        sel = simple_hex_from_argb(palette["primary"])
+        act = simple_hex_from_argb(palette.get("accent_cyan", palette["secondary"]))
+        urg = simple_hex_from_argb(palette.get("accent_red", palette["error"]))
+        with open(rofi_colors_file, "w") as rf:
+            rf.write(
+                f"* {{\n"
+                f"    background:     {bg}F5;\n"
+                f"    background-alt: {bg_alt}FF;\n"
+                f"    foreground:     {fg}FF;\n"
+                f"    selected:       {sel}FF;\n"
+                f"    active:         {act}FF;\n"
+                f"    urgent:         {urg}FF;\n"
+                f"}}\n"
+            )
         generate_gtk_theme(palette, is_dark=is_dark)
         generate_qt_theme(palette, is_dark=is_dark)
         update_settings_file(is_dark=is_dark)
