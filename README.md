@@ -1,4 +1,4 @@
-# larpskin — Hyprland & Quickshell Desktop Environment
+# larpmaxer — Hyprland & Quickshell Desktop Environment
 
 A skinnable, shader-enhanced Hyprland and Quickshell desktop environment for Arch Linux featuring procedural wallpapers, real-time HUD telemetry, audio visualization, animated boot overlays, and dynamic Material You theming.
 
@@ -6,10 +6,10 @@ A skinnable, shader-enhanced Hyprland and Quickshell desktop environment for Arc
 
 > [!NOTE]
 > **Display Scaling**
-> Default wallpaper and monitor settings are tuned for a 16" `2560x1600@240Hz` panel scaled at `1.667`.
+- Default wallpaper and monitor settings are tuned for a 16" `2560x1600@240Hz` panel scaled at `1.667`.
 > To adjust for your monitor, edit the `hl.monitor` block in `~/.config/hypr/hyprland.lua` and run `hyprctl reload`. You can also pass `--width` and `--height` to `./install.sh` when generating procedural wallpapers.
-> **Light Mode**
-> Light mode is still experimental. I will work on it later
+- **Light Mode**
+- Light mode is still experimental. I will work on it later
 
 ---
 
