@@ -271,7 +271,7 @@ Rectangle {
         Text {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: root.paused ? "[PAUSED // CLICK TO RESUME]" : (ma.containsMouse ? "CLICK:HOLD  R-CLICK:HTOP" : "LATEST EXEC & RUNQ STREAM")
+            text: root.paused ? "[PAUSED // CLICK TO RESUME]" : (ma.containsMouse ? "CLICK:HOLD  R-CLICK:BTOP" : "LATEST EXEC & RUNQ STREAM")
             color: root.paused ? Theme.accentYellow : (ma.containsMouse ? Theme.accentCyan : Theme.fgMuted)
             font.family: Theme.fontMono
             font.pixelSize: 9
@@ -296,7 +296,7 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) {
-                SystemInfoService.launchTerminal("htop");
+                SystemInfoService.launchTerminal("btop");
             } else {
                 root.togglePause();
             }

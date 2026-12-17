@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Shapes
+import Quickshell.Services.Mpris
 import "../theme"
 import "../services"
 
-// Desktop audio spectrum card. Appears while audio is playing (AudioVisualizer.active).
+// desktop audio spectrum card. appears while audio is playing (AudioVisualizer.active).
 //   hover        highlights a band and shows its approximate frequency and level
 //   left click   cycle display mode: BARS / MIRROR / CURVE
 //   wheel        sensitivity (gain)
@@ -20,6 +21,17 @@ Rectangle {
     readonly property var peaks: AudioVisualizer.peaks
     readonly property int n: root.bars.length
     readonly property color accent: AudioVisualizer.simulated ? Theme.accentYellow : Theme.accentGreen
+
+    readonly property string combinedPlayingText: {
+        const list = Mpris.players.values;
+        const active = [];
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].playbackState === MprisPlaybackState.Playing) {
+                active.push(list[i].trackTitle || list[i].identity || "MEDIA");
+            }
+        }
+        return active.length > 0 ? active.join(" + ") : "SYSTEM AUDIO";
+    }
 
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
 
@@ -64,11 +76,11 @@ Rectangle {
         return out;
     }
 
-    // ---- pointer -> band ---------------------------------------------------------------------------
+    // pointer -> band
     readonly property point pp: plot.mapFromItem(ma, ma.mouseX, ma.mouseY)
     readonly property real slot: root.n > 0 ? plot.width / root.n : 1
     readonly property bool hoverBand: ma.containsMouse && root.n > 0 && root.pp.x >= 0 && root.pp.x <= plot.width
-                                      && root.pp.y >= -6 && root.pp.y <= plot.height + 6
+    && root.pp.y >= -6 && root.pp.y <= plot.height + 6
     readonly property int hoverIdx: Math.max(0, Math.min(root.n - 1, Math.floor(root.pp.x / root.slot)))
 
     color: Theme.isDark ? Qt.rgba(0.02, 0.03, 0.04, 0.72) : Qt.rgba(0.93, 0.96, 0.95, 0.86)
@@ -97,7 +109,7 @@ Rectangle {
     onPoweredChanged: root._applyPower()
     Component.onCompleted: root._applyPower()
 
-    // ---- frame ---------------------------------------------------------------------------------------
+    // frame
     readonly property real reticle: 7 + 6 * Theme.pulse(2, 0.2)
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: root.reticle; height: 2; color: root.accent; z: 5 }
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 2; height: root.reticle; color: root.accent; z: 5 }
@@ -125,7 +137,7 @@ Rectangle {
         z: 5
     }
 
-    // ---- header --------------------------------------------------------------------------------------
+    // header
     Item {
         id: header
         anchors.top: parent.top
@@ -154,7 +166,7 @@ Rectangle {
         }
     }
 
-    // ---- readout row -----------------------------------------------------------------------------------
+    // readout row
     Item {
         id: readoutRow
         anchors.top: header.bottom
@@ -176,17 +188,70 @@ Rectangle {
             maxGapMs: 9000
         }
 
-        Text {
+        Item {
+            id: marqueeClip
             anchors.left: lvl.right
             anchors.leftMargin: 14
             anchors.right: statusRow.left
             anchors.rightMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            elide: Text.ElideRight
-            text: MediaService.isPlaying ? MediaService.trackTitle : "SYSTEM AUDIO"
-            color: Theme.fgMuted
-            font.family: Theme.fontMono
-            font.pixelSize: Theme.fontSizeSmall
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            clip: true
+
+            readonly property real gap: 36
+            readonly property bool shouldScroll: marqueePrimary.implicitWidth > marqueeClip.width && marqueeClip.width > 0
+            readonly property real travel: marqueePrimary.implicitWidth + marqueeClip.gap
+
+            Row {
+                id: marqueeTrack
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: marqueeClip.gap
+                x: 0
+
+                Text {
+                    id: marqueePrimary
+                    text: root.combinedPlayingText
+                    color: Theme.fgMuted
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontSizeSmall
+                }
+
+                Text {
+                    visible: marqueeClip.shouldScroll
+                    text: root.combinedPlayingText
+                    color: Theme.fgMuted
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontSizeSmall
+                }
+
+                SequentialAnimation {
+                    id: marqueeAnim
+                    running: root.visible && marqueeClip.shouldScroll
+                    loops: Animation.Infinite
+
+                    PauseAnimation { duration: 1400 }
+                    NumberAnimation {
+                        target: marqueeTrack
+                        property: "x"
+                        from: 0
+                        to: -marqueeClip.travel
+                        duration: Math.max(2000, marqueeClip.travel * 28)
+                    }
+                    PropertyAction {
+                        target: marqueeTrack
+                        property: "x"
+                        value: 0
+                    }
+                }
+            }
+
+            Connections {
+                target: root
+                function onCombinedPlayingTextChanged() {
+                    marqueeTrack.x = 0;
+                    if (marqueeClip.shouldScroll) marqueeAnim.restart();
+                }
+            }
         }
 
         Row {
@@ -213,7 +278,7 @@ Rectangle {
         }
     }
 
-    // ---- footer ----------------------------------------------------------------------------------------
+    // footer
     Item {
         id: footer
         anchors.bottom: parent.bottom
@@ -242,7 +307,7 @@ Rectangle {
         }
     }
 
-    // ---- plot ------------------------------------------------------------------------------------------
+    // plot
     Item {
         id: plot
         anchors.top: readoutRow.bottom
@@ -381,7 +446,7 @@ Rectangle {
         }
     }
 
-    // ---- tooltip -----------------------------------------------------------------------------------------
+    // tooltip
     Rectangle {
         visible: root.hoverBand
         z: 9
