@@ -8,6 +8,8 @@ A skinnable, shader-enhanced Hyprland and Quickshell desktop environment for Arc
 > **Display Scaling**
 > Default wallpaper and monitor settings are tuned for a 16" `2560x1600@240Hz` panel scaled at `1.667`.
 > To adjust for your monitor, edit the `hl.monitor` block in `~/.config/hypr/hyprland.lua` and run `hyprctl reload`. You can also pass `--width` and `--height` to `./install.sh` when generating procedural wallpapers.
+> **Light Mode**
+> Light mode is still experimental. I will work on it later
 
 ---
 
@@ -23,6 +25,39 @@ A skinnable, shader-enhanced Hyprland and Quickshell desktop environment for Arc
 - **Networking & VPN**: NetworkManager, Cloudflare WARP quick toggle, and interactive OpenVPN manager
 
 ---
+## HUD Controls & Welcome FX
+
+### `Super + Alt + N` — HUD Config & Skin Selector (`HudConfigPanel`)
+Opens the interactive configuration panel for customizing the desktop shell on the fly:
+- **Skin Switcher**: Switch between installed skins defined in `quickshell/lingo.json` — updates palettes, UI/lock/notification copy, FX styles, Hyprland animations, wallpapers, and boot overlays together.
+- **HUD Layout**: Toggle and configure desktop telemetry modules (metric graphs, process logs, audio visualizer, ticker).
+
+### `Super + Alt + W` — Welcome Boot Overlay FX
+Replays the active skin's full-screen animated boot sequence (`WelcomeSkins.qml`) along with its paired boot sound (`quickshell/sounds/*.wav`). Useful for previewing a skin's boot animation and audio after switching skins or editing `boot` lines in `quickshell/lingo.json`.
+
+---
+
+## Current Skins
+
+| Skin | Wallpaper Generator | Boot Overlay | Boot Sound | FX Style |
+| --- | --- | --- | --- | --- |
+| **Cyberdeck** | `gen_circuit_wall.py` (`circuit_dark/light.png`) | `WelcomeBootOverlay.qml` | `boot_master.wav` | `crt` |
+| **Singularity** | `gen_blackhole_wall.py` (`blackhole_dark/light.png`) | `WelcomeBootOverlaySingularity.qml` | `singularity_boot.wav` | `warp` |
+| **Abyss** | `gen_submarine_wall.py` (`submarine_dark/light.png`) | `WelcomeBootOverlayAbyss.qml` | `abyss_boot.wav` | `dive` |
+
+### Screenshots
+
+#### Cyberdeck 
+![Cyberdeck Dark](assets/screenshots/cyberdeck_dark.png)
+![Cyberdeck Light](assets/screenshots/cyberdeck_light.png)
+
+#### Singularity
+![Singularity Dark](assets/screenshots/singularity_dark.png)
+![Singularity Light](assets/screenshots/singularity_light.png)
+
+#### Abyss
+![Abyss Dark](assets/screenshots/abyss_dark.png)
+![Abyss Light](assets/screenshots/abyss_light.png)
 
 ## Repository Structure
 

@@ -2,7 +2,7 @@
   "skins": {
     "hacker": {
       "meta": {
-        "label": "HACKER",
+        "label": "CYBERDECK",
         "wallPrefix": "circuit",
         "wallScript": "gen_circuit_wall.py",
         "bootOverlay": "WelcomeBootOverlay",
