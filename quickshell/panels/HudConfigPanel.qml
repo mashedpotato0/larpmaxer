@@ -23,7 +23,7 @@ GlassCard {
         { id: "clock", label: Lingo.s.wClk,     desc: Lingo.s.wClkD, tag: Lingo.s.lvl }
     ]
 
-    readonly property var windowLabels: ["22s", "45s", "90s", "3m"]
+    readonly property var windowLabels: ["30s", "60s", "2m", "3m"]
 
     Column {
         id: mainCol

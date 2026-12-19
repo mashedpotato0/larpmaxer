@@ -3,26 +3,39 @@ import QtQuick.Shapes
 import "../theme"
 import "../services"
 
-// Desktop telemetry card: glitching numeric readout over a glowing live graph.
-// Feed it arrays (oldest -> newest) in seriesA / optional seriesB.
+// Desktop telemetry card, drawn like an instrument rather than a poster:
+//   * one telemetry sample = one column. Raw readings, no easing, no resampling.
+//   * the plot gets most of the card; the readout is the only large type
+//   * colour carries information: columns go amber / red where the reading crossed a threshold
+//   * status text only appears when something is off (a permanent "NOMINAL" says nothing)
+//   * nothing loops. Motion happens when the card boots in, on hover, and when an alert starts.
+//
+// Interaction:
+//   hover        crosshair + tooltip, readout switches to the value under the cursor
+//   wheel        zoom the time window (30 s / 60 s / 2 min / 3 min)
+//   left click   hold / resume the graph (frozen graphs can still be scrubbed)
+//   right click  reset zoom and resume
 Rectangle {
     id: root
 
     property string title: "CPU.LOAD"
-    property string tag: "0x01"
+    property string tag: ""              // no longer drawn; kept so existing callers still load
 
-    property var seriesA: []
+    property var seriesA: []             // oldest -> newest, one entry per second
     property var seriesB: []
     property color colorA: Theme.accentGreen
     property color colorB: Theme.accentCyan
+    property color readoutColor: root.colorA
 
     property real floorMax: 100          // top of the scale (or its minimum when autoScale)
     property bool autoScale: false
-    property real warnLevel: -1          // 0..1 of the scale; draws a warning rail, < 0 = none
+    property real cautionLevel: -1       // 0..1 of the scale: columns at or above turn amber, < 0 = none
+    property real warnLevel: -1          // 0..1 of the scale: columns at or above turn red + dashed rail
 
     property string readout: "0"
-    property string status: "NOMINAL"
+    property string status: ""
     property color statusColor: Theme.accentGreen
+    property bool alert: false           // status text is only shown while this is true
     property bool critical: false
     property string subLeft: ""
     property string subRight: ""
@@ -30,24 +43,22 @@ Rectangle {
     property int bootDelay: 0
     property bool powered: true
 
-    // ---- interaction ---------------------------------------------------------------------------
-    //   hover        crosshair + tooltip, readout switches to the value under the cursor
-    //   wheel        zoom the time window (22 s / 45 s / 90 s / 3 min)
-    //   left click   hold / resume the graph (frozen graphs can still be scrubbed)
-    //   right click  reset zoom and resume
     property string kind: "percent"      // percent | temp | rate : how values are formatted
     property string tipLabelA: ""
     property string tipLabelB: ""
 
-    readonly property var windowOptions: [45, 90, 180, 360]    // samples, 0.5 s each
-    readonly property var windowLabels: ["22s", "45s", "90s", "3m"]
+    readonly property real sampleSec: 1.0
+    readonly property var windowOptions: [30, 60, 120, 180]     // samples
+    readonly property var windowLabels: ["30s", "60s", "2m", "3m"]
     property int windowIndex: 1
-
-    // how the plot is drawn, per skin (lingo.json fx.graphStyle): line | bars | stars | sounder
-    readonly property color colHeadSounder: Theme.accentYellow
-    readonly property string style: Lingo.fx.graphStyle || "line"
     readonly property int windowSize: root.windowOptions[root.windowIndex]
 
+    // how the plot is drawn, per skin (lingo.json fx.graphStyle): line | bars | stars | sounder
+    readonly property string style: Lingo.fx.graphStyle || "line"
+    readonly property string fxStyle: Lingo.fx.style
+    readonly property bool crt: root.fxStyle === "crt"
+
+    // ---- hold / resume -------------------------------------------------------------------------
     property bool paused: false
     property var frozenA: []
     property var frozenB: []
@@ -58,7 +69,7 @@ Rectangle {
             root.frozenB = root.seriesB.slice();
         }
         root.paused = !root.paused;
-        clickFlashAnim.restart();
+        flashAnim.restart();
     }
 
     function fmt(v) {
@@ -76,11 +87,17 @@ Rectangle {
     readonly property var winA: root.viewA.length > root.windowSize ? root.viewA.slice(root.viewA.length - root.windowSize) : root.viewA
     readonly property var winB: root.viewB.length > root.windowSize ? root.viewB.slice(root.viewB.length - root.windowSize) : root.viewB
 
+    // a second series that never leaves zero (dGPU asleep) gets no ink at all
+    readonly property bool bActive: {
+        for (let i = 0; i < root.winB.length; i++) if (root.winB[i] > 0) return true;
+        return false;
+    }
+
     readonly property real scaleMax: {
         if (!root.autoScale) return root.floorMax;
         let m = root.floorMax;
-        for (let i = 0; i < root.winA.length; i++) m = Math.max(m, root.winA[i] * 1.2);
-        for (let j = 0; j < root.winB.length; j++) m = Math.max(m, root.winB[j] * 1.2);
+        for (let i = 0; i < root.winA.length; i++) m = Math.max(m, root.winA[i] * 1.15);
+        for (let j = 0; j < root.winB.length; j++) m = Math.max(m, root.winB[j] * 1.15);
         return m;
     }
 
@@ -90,47 +107,49 @@ Rectangle {
         return m;
     }
 
-    function buildPts(arr, w, h, top) {
+    // ---- geometry: sample i of n sits in slot (windowSize - n + i); newest is the rightmost slot ----
+    readonly property real slot: plot.width / root.windowSize
+    readonly property int barW: Math.max(1, Math.round(root.slot) - 1)
+
+    function cx(i, n) { return (root.windowSize - n + i + 0.5) * root.slot; }
+
+    function yOf(v, h, top) {
+        const f = Math.max(0, Math.min(1, v / top));
+        return (h - 1) - f * (h - 4);
+    }
+
+    function buildPts(arr, h, top) {
         const n = arr.length;
         const out = [];
-        if (n < 2 || w <= 0 || h <= 0 || top <= 0) return out;
-        const dx = w / (root.windowSize - 1);
-        const x0 = w - (n - 1) * dx;
+        if (n < 2 || h <= 0 || top <= 0 || plot.width <= 0) return out;
+        for (let i = 0; i < n; i++) out.push(Qt.point(root.cx(i, n), root.yOf(arr[i], h, top)));
+        return out;
+    }
+
+    // columns, split by how bad the reading was: [normal, caution, warn]
+    function barSegs(arr, h, top) {
+        const res = [[], [], []];
+        const n = arr.length;
+        if (n < 1 || h <= 0 || top <= 0 || plot.width <= 0) return res;
+        const cLim = root.cautionLevel >= 0 ? root.cautionLevel * top : Infinity;
+        const wLim = root.warnLevel >= 0 ? root.warnLevel * top : Infinity;
         for (let i = 0; i < n; i++) {
-            let v = arr[i] / top;
-            v = Math.max(0, Math.min(1, v));
-            out.push(Qt.point(x0 + i * dx, (h - 2) - v * (h - 6)));
+            const v = arr[i];
+            const x = Math.round((root.windowSize - n + i) * root.slot) + root.barW / 2;
+            const k = v >= wLim ? 2 : (v >= cLim ? 1 : 0);
+            res[k].push([Qt.point(x, h), Qt.point(x, root.yOf(v, h, top))]);
         }
-        return out;
+        return res;
     }
 
-    // LED-meter columns, newest on the right; each column holds the peak of the samples it covers
-    function barPaths(arr, w, h, top, pitch) {
-        const n = arr.length;
+    // stars sit on local highs only, plus the newest sample
+    function starPaths(pts, arr, top) {
         const out = [];
-        const cols = Math.floor(w / pitch);
-        if (n < 2 || cols < 2 || top <= 0 || h <= 0) return out;
-        const per = root.windowSize / cols;
-        const x0 = w - cols * pitch;
-        for (let c = 0; c < cols; c++) {
-            const a = Math.max(0, Math.floor(n - (cols - c) * per));
-            const b = Math.floor(n - (cols - 1 - c) * per);
-            if (b <= a) continue;
-            let m = 0;
-            for (let i = a; i < b && i < n; i++) m = Math.max(m, arr[i]);
-            const y = (h - 1) - Math.max(0.02, Math.min(1, m / top)) * (h - 3);
-            const x = x0 + c * pitch + pitch / 2;
-            out.push([Qt.point(x, h - 1), Qt.point(x, y)]);
+        for (let i = 1; i < pts.length - 1; i++) {
+            if (arr[i] > arr[i - 1] && arr[i] >= arr[i + 1] && arr[i] >= top * 0.25)
+                out.push([pts[i], Qt.point(pts[i].x + 0.01, pts[i].y)]);
         }
-        return out;
-    }
-
-    // sample markers: every third point, plus the highest one
-    function starPaths(pts, arr) {
-        const out = [];
-        let hi = -1, hv = -1;
-        for (let i = 0; i < pts.length; i++) if (arr[i] > hv) { hv = arr[i]; hi = i; }
-        for (let i = pts.length - 1; i >= 0; i -= 3) if (i !== hi) out.push([pts[i], Qt.point(pts[i].x + 0.01, pts[i].y)]);
+        if (pts.length > 0) out.push([pts[pts.length - 1], Qt.point(pts[pts.length - 1].x + 0.01, pts[pts.length - 1].y)]);
         return out;
     }
 
@@ -142,93 +161,114 @@ Rectangle {
         return a;
     }
 
-    function alpha(c, a) {
-        return Qt.rgba(c.r, c.g, c.b, a);
+    function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
+
+    readonly property var ptsA: (root.style === "bars") ? [] : buildPts(root.winA, plot.height, root.scaleMax)
+    readonly property var ptsB: (root.style === "bars" || !root.bActive) ? [] : buildPts(root.winB, plot.height, root.scaleMax)
+    readonly property var barsA: (root.style === "bars") ? barSegs(root.winA, plot.height, root.scaleMax) : [[], [], []]
+    readonly property var barsB: (root.style === "bars" && root.bActive) ? buildPts(root.winB, plot.height, root.scaleMax) : []
+    readonly property var areaA: closeArea(root.ptsA, plot.height)
+
+    // time ticks every 10 samples, pinned to the data so they travel with it
+    property int _count: 0
+    onSeriesAChanged: { if (!root.paused) root._count++; }
+    readonly property var tickXs: {
+        const n = root.winA.length;
+        const out = [];
+        for (let i = 0; i < n; i++) if (((root._count - (n - 1 - i)) % 10 + 10) % 10 === 0) out.push(root.cx(i, n));
+        return out;
     }
 
-    readonly property var ptsA: buildPts(root.winA, plot.width, plot.height, root.scaleMax)
-    readonly property var ptsB: buildPts(root.winB, plot.width, plot.height, root.scaleMax)
-
-    // ---- scrub state: where the pointer sits inside the plot, mapped to a sample ----------------
+    // ---- scrub: where the pointer sits inside the plot, mapped to a sample ---------------------------
     readonly property point pp: plot.mapFromItem(ma, ma.mouseX, ma.mouseY)
-    readonly property bool scrubbing: ma.containsMouse && root.ptsA.length > 1
+    readonly property bool scrubbing: ma.containsMouse && root.winA.length > 1
                                       && root.pp.x >= 0 && root.pp.x <= plot.width
                                       && root.pp.y >= -6 && root.pp.y <= plot.height + 6
     readonly property int scrubIdx: {
         const n = root.winA.length;
         if (n < 2) return 0;
-        const dx = plot.width / (root.windowSize - 1);
-        const x0 = plot.width - (n - 1) * dx;
-        return Math.max(0, Math.min(n - 1, Math.round((root.pp.x - x0) / dx)));
+        return Math.max(0, Math.min(n - 1, Math.round(root.pp.x / root.slot - 0.5 - (root.windowSize - n))));
     }
-    readonly property real scrubSecondsAgo: (root.winA.length - 1 - root.scrubIdx) * 0.5
+    readonly property real scrubSecondsAgo: (root.winA.length - 1 - root.scrubIdx) * root.sampleSec
     readonly property real scrubA: root.scrubbing && root.scrubIdx < root.winA.length ? root.winA[root.scrubIdx] : 0
     readonly property real scrubB: root.scrubbing && root.scrubIdx < root.winB.length ? root.winB[root.scrubIdx] : 0
-    readonly property bool hasB: root.winB.length > 1
-    readonly property point scrubPtA: root.ptsA.length > root.scrubIdx ? root.ptsA[root.scrubIdx] : Qt.point(0, 0)
-    readonly property point scrubPtB: root.ptsB.length > root.scrubIdx ? root.ptsB[root.scrubIdx] : Qt.point(0, 0)
-    readonly property var areaA: closeArea(root.ptsA, plot.height)
+    readonly property bool hasB: root.winB.length > 1 && root.bActive
+    readonly property real scrubX: root.cx(root.scrubIdx, root.winA.length)
+    readonly property real scrubYA: root.yOf(root.scrubA, plot.height, root.scaleMax)
+    readonly property real scrubYB: root.yOf(root.scrubB, plot.height, root.scaleMax)
+
+    // ---- boot choreography ------------------------------------------------------------------------
+    // frame draws first, then the text resolves, then the data paints in. Each skin does it its own way:
+    //   crt    the frame snaps open from a line; text and data arrive in visible steps, data scans in left to right
+    //   warp   the frame settles in softly; the data blooms out from the centre
+    //   dive   the frame rises a few pixels; the data fills upward like a water level
+    property real boot: 0
+    function stage(a, b) {
+        const t = Math.max(0, Math.min(1, (root.boot - a) / (b - a)));
+        return root.crt ? Math.floor(t * 8) / 8 : t;
+    }
+    readonly property real tFrame: root.stage(0.0, 0.28)
+    readonly property real tText: root.stage(0.22, 0.50)
+    readonly property real tPlot: root.stage(0.42, 1.0)
 
     color: Theme.isDark ? Qt.rgba(0.02, 0.03, 0.04, 0.72) : Qt.rgba(0.93, 0.96, 0.95, 0.86)
-    border.width: 1
-    border.color: root.paused
-        ? Qt.rgba(Theme.accentYellow.r, Theme.accentYellow.g, Theme.accentYellow.b, 0.55 + 0.35 * ((Math.floor(Theme.frame / 12) % 2 === 0) ? 1 : 0))
-        : Qt.rgba(root.colorA.r, root.colorA.g, root.colorA.b, (ma.containsMouse ? 0.5 : 0.22) + 0.40 * Theme.pulse(1, root.bootDelay / 1000.0))
     radius: Theme.radiusMedium
-    opacity: 0
+    border.width: 1
+    border.color: root.paused ? root.alpha(Theme.accentYellow, 0.65)
+                : root.critical ? root.alpha(Theme.accentRed, 0.75)
+                : ma.containsMouse ? root.alpha(root.colorA, 0.50)
+                : root.alpha(Theme.fg, 0.16)
+    opacity: root.crt ? (root.tFrame > 0 ? 1 : 0) : root.tFrame
     visible: opacity > 0.01
-    transformOrigin: Item.Center
 
-    // ---- power-on, replayed whenever `powered` flips true (welcome finished) -------------------
-    PowerOn {
-        id: powerOn
-        target: root
-        delay: root.bootDelay
+    transform: [
+        Scale {
+            origin.x: root.width / 2
+            origin.y: root.height / 2
+            xScale: root.fxStyle === "warp" ? 0.94 + 0.06 * root.tFrame : 1
+            yScale: root.crt ? 0.04 + 0.96 * root.tFrame : (root.fxStyle === "warp" ? 0.94 + 0.06 * root.tFrame : 1)
+        },
+        Translate { y: root.fxStyle === "dive" ? (1 - root.tFrame) * 9 : 0 }
+    ]
+
+    SequentialAnimation {
+        id: bootAnim
+        PauseAnimation { duration: root.bootDelay }
+        NumberAnimation {
+            target: root
+            property: "boot"
+            from: 0
+            to: 1
+            duration: root.crt ? 760 : (root.fxStyle === "warp" ? 1150 : 1350)
+            easing.type: root.crt ? Easing.Linear : (root.fxStyle === "warp" ? Easing.OutExpo : Easing.InOutSine)
+        }
     }
 
     function _applyPower() {
+        bootAnim.stop();
         if (root.powered) {
-            if (Theme.fxEnabled) powerOn.restart();
-            else root.opacity = 1;
+            if (Theme.fxEnabled) {
+                root.boot = 0;
+                bootAnim.restart();
+            } else {
+                root.boot = 1;
+            }
         } else {
-            powerOn.hide();
+            root.boot = 0;
         }
     }
     onPoweredChanged: root._applyPower()
     Component.onCompleted: root._applyPower()
 
-    // ---- frame: reticles + comets --------------------------------------------------------------
-    readonly property real reticle: Lingo.fx.reticles ? 7 + 6 * Theme.pulse(2, root.bootDelay / 700.0) : 0
-    Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: root.reticle; height: 2; color: root.colorA; z: 5 }
-    Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 2; height: root.reticle; color: root.colorA; z: 5 }
-    Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: root.reticle; height: 2; color: Theme.accentCyan; z: 5 }
-    Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: 2; height: root.reticle; color: Theme.accentCyan; z: 5 }
-
-    EdgeSweep {
-        visible: root.style === "line"
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        sweepColor: root.colorA
-        sweepWidth: 70
-        speed: 1
-        offset: root.bootDelay / 2400.0
-        z: 5
-    }
-    EdgeSweep {
-        visible: root.style === "line"
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        sweepColor: Theme.accentCyan
-        sweepWidth: 70
-        speed: 1
-        offset: 0.5 + root.bootDelay / 2400.0
-        reverse: true
-        z: 5
+    // an alert starting is the one thing worth interrupting the eye for
+    onAlertChanged: {
+        if (root.alert && root.boot >= 1) {
+            flashAnim.restart();
+            readoutText.glitch();
+        }
     }
 
-    // ---- header: title + hex tag ---------------------------------------------------------------
+    // ---- header: title (or the controls hint while hovering) + state ----------------------------------
     Item {
         id: header
         anchors.top: parent.top
@@ -237,38 +277,45 @@ Rectangle {
         anchors.margins: 10
         anchors.topMargin: 8
         height: 12
+        opacity: root.tText
 
-        Text {
+        ScrambleText {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: "[" + root.title + "]"
-            color: Theme.accentCyan
+            width: header.width - headerRight.width - 8
+            elide: Text.ElideRight
+            target: root.tText > 0 ? ((ma.containsMouse && !root.scrubbing) ? Lingo.s.graphHint : root.title) : ""
+            color: (ma.containsMouse && !root.scrubbing) ? root.colorA : Theme.fgSubtle
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeTiny
             font.weight: Font.Bold
+            font.letterSpacing: 0.4
         }
+
         Row {
+            id: headerRight
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
 
             Text {
-                text: "[" + root.windowLabels[root.windowIndex] + "]"
-                color: root.windowIndex === 1 ? Theme.fgSubtle : Theme.accentYellow
+                visible: root.alert || root.paused
+                text: root.paused ? Lingo.s.held : root.status
+                color: root.paused ? Theme.accentYellow : root.statusColor
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
-                font.weight: root.windowIndex === 1 ? Font.Normal : Font.Bold
+                font.weight: Font.Bold
             }
             Text {
-                text: root.tag
-                color: Theme.fgSubtle
+                text: root.scrubbing ? ("-" + root.scrubSecondsAgo.toFixed(0) + "s") : root.windowLabels[root.windowIndex]
+                color: root.windowIndex === 1 && !root.scrubbing ? Theme.fgMuted : Theme.fgSubtle
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
             }
         }
     }
 
-    // ---- readout + status ------------------------------------------------------------------------
+    // ---- readout + two small facts --------------------------------------------------------------------
     Item {
         id: readoutRow
         anchors.top: header.bottom
@@ -277,357 +324,295 @@ Rectangle {
         anchors.leftMargin: 10
         anchors.rightMargin: 10
         anchors.topMargin: 2
-        height: 30
+        height: 26
+        opacity: root.tText
 
         GlitchText {
+            id: readoutText
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             text: root.scrubbing ? root.fmt(root.scrubA) : root.readout
-            pixelSize: 24
-            color: root.colorA
-            minGapMs: 3500 + root.bootDelay
-            maxGapMs: 12000
+            pixelSize: 22
+            color: root.scrubbing ? Theme.fg : root.readoutColor
+            // no random glitching: it only fires from onAlertChanged
+            minGapMs: 86400000
+            maxGapMs: 86400000
         }
 
-        Row {
+        Column {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
+            spacing: 1
 
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 6
-                height: 6
-                color: root.paused ? Theme.accentYellow : root.statusColor
-                opacity: root.critical ? ((Math.floor(Theme.frame / 6) % 2 === 0) ? 1.0 : 0.15) : 0.5 + 0.5 * Theme.pulse(1, 0)
-            }
             Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.scrubbing ? ("-" + root.scrubSecondsAgo.toFixed(1) + "s") : (root.paused ? Lingo.s.held : root.status)
-                color: root.paused ? Theme.accentYellow : root.statusColor
+                anchors.right: parent.right
+                text: root.subLeft
+                color: Theme.fgSubtle
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeTiny
-                font.weight: Font.Bold
+            }
+            Text {
+                anchors.right: parent.right
+                text: root.subRight
+                color: Theme.fgMuted
+                font.family: Theme.fontMono
+                font.pixelSize: Theme.fontSizeTiny
             }
         }
     }
 
-    // ---- footer ----------------------------------------------------------------------------------
+    // ---- plot -------------------------------------------------------------------------------------------
     Item {
-        id: footer
+        id: plot
+        anchors.top: readoutRow.bottom
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: 10
         anchors.rightMargin: 10
-        anchors.bottomMargin: 7
-        height: 11
+        anchors.topMargin: 4
+        anchors.bottomMargin: 9
 
+        // baseline and the 50% rail are the scale, so they show before the data does
+        Rectangle { y: plot.height - 1; width: plot.width; height: 1; color: Theme.fg; opacity: 0.22 * root.tText }
+        Rectangle { y: Math.round(plot.height / 2); width: plot.width; height: 1; color: Theme.fg; opacity: 0.07 * root.tText }
+
+        // the top of the scale, in the plot's own units
         Text {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            text: ma.containsMouse && !root.scrubbing ? Lingo.s.graphHint : root.subLeft
-            color: ma.containsMouse && !root.scrubbing ? Theme.accentCyan : Theme.fgSubtle
+            x: 0
+            y: -1
+            text: root.fmt(root.scaleMax)
+            color: Theme.fgMuted
+            opacity: root.tText
             font.family: Theme.fontMono
-            font.pixelSize: Theme.fontSizeTiny
-        }
-        Text {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.subRight
-            color: Theme.fgSubtle
-            font.family: Theme.fontMono
-            font.pixelSize: Theme.fontSizeTiny
-        }
-    }
-
-    // ---- plot ------------------------------------------------------------------------------------
-    Item {
-        id: plot
-        anchors.top: readoutRow.bottom
-        anchors.bottom: footer.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
-        anchors.topMargin: 3
-        anchors.bottomMargin: 3
-        clip: true
-
-        readonly property real dx: plot.width / (root.windowSize - 1)
-        readonly property real gridStep: plot.dx * 12                    // 12 samples = one 6 s fx loop
-        readonly property real scroll: Theme.phase * plot.gridStep       // seamless: wraps exactly one cell
-
-        // horizontal rails
-        Repeater {
-            model: 3
-            Rectangle {
-                y: plot.height * (index + 1) / 4
-                width: plot.width
-                height: 1
-                color: Theme.accentGreen
-                opacity: 0.07
-            }
+            font.pixelSize: 9
         }
 
-        // vertical ticks drifting left with the data
-        Repeater {
-            model: plot.gridStep > 1 ? Math.ceil(plot.width / plot.gridStep) + 2 : 0
-            Rectangle {
-                x: index * plot.gridStep - plot.scroll
-                width: 1
-                height: plot.height
-                color: Theme.accentGreen
-                opacity: 0.06
-            }
-        }
-
-        // warning rail
-        Rectangle {
-            visible: root.warnLevel >= 0
-            y: (plot.height - 2) - root.warnLevel * (plot.height - 6)
-            width: plot.width
-            height: 1
-            color: Theme.accentRed
-            opacity: 0.35
-        }
-
-        Shape {
-            visible: root.style === "line"
-            anchors.fill: parent
-            layer.enabled: true
-            layer.samples: 4
-
-            // area fill
-            ShapePath {
-                strokeColor: "transparent"
-                strokeWidth: 1
-                fillGradient: LinearGradient {
-                    x1: 0
-                    y1: 0
-                    x2: 0
-                    y2: plot.height
-                    GradientStop { position: 0.0; color: root.alpha(root.colorA, 0.32) }
-                    GradientStop { position: 1.0; color: root.alpha(root.colorA, 0.0) }
-                }
-                PathPolyline { path: root.areaA }
-            }
-
-            // glow underlay, series A
-            ShapePath {
-                strokeColor: root.alpha(root.colorA, 0.20)
-                strokeWidth: 6
-                fillColor: "transparent"
-                joinStyle: ShapePath.RoundJoin
-                capStyle: ShapePath.RoundCap
-                PathPolyline { path: root.ptsA }
-            }
-            // crisp line, series A
-            ShapePath {
-                strokeColor: root.colorA
-                strokeWidth: 1.6
-                fillColor: "transparent"
-                joinStyle: ShapePath.RoundJoin
-                capStyle: ShapePath.RoundCap
-                PathPolyline { path: root.ptsA }
-            }
-
-            // series B glow + line
-            ShapePath {
-                strokeColor: root.alpha(root.colorB, 0.16)
-                strokeWidth: 5
-                fillColor: "transparent"
-                joinStyle: ShapePath.RoundJoin
-                capStyle: ShapePath.RoundCap
-                PathPolyline { path: root.ptsB }
-            }
-            ShapePath {
-                strokeColor: root.colorB
-                strokeWidth: 1.3
-                fillColor: "transparent"
-                joinStyle: ShapePath.RoundJoin
-                capStyle: ShapePath.RoundCap
-                PathPolyline { path: root.ptsB }
-            }
-        }
-
-        // ---- skin-specific plots (no glow, no gradient fill) --------------------------------------------
-        readonly property real pitch: Math.max(3, Math.round(plot.width / 36))
-
-        // bars: segmented LED columns, series B as thin solid ticks, peak-hold rail
-        Shape {
-            visible: root.style === "bars"
-            anchors.fill: parent
-            ShapePath {
-                strokeColor: root.alpha(root.colorB, 0.6)
-                strokeWidth: 1.2
-                fillColor: "transparent"
-                capStyle: ShapePath.FlatCap
-                PathMultiline { paths: root.style === "bars" ? root.barPaths(root.winB, plot.width, plot.height, root.scaleMax, plot.pitch) : [] }
-            }
-            ShapePath {
-                strokeColor: root.colorA
-                strokeWidth: plot.pitch * 0.6
-                fillColor: "transparent"
-                capStyle: ShapePath.FlatCap
-                strokeStyle: ShapePath.DashLine
-                dashPattern: [1.1, 0.5]
-                PathMultiline { paths: root.style === "bars" ? root.barPaths(root.winA, plot.width, plot.height, root.scaleMax, plot.pitch) : [] }
-            }
-        }
-        Rectangle {
-            visible: root.style === "bars" && root.peak > 0
-            y: (plot.height - 2) - Math.min(1, root.peak / root.scaleMax) * (plot.height - 6)
-            width: plot.width
-            height: 1
-            color: root.colorA
-            opacity: 0.55
-        }
-
-        // stars: a thin constellation line with a dot on every third sample
-        Shape {
-            visible: root.style === "stars"
-            anchors.fill: parent
-            ShapePath {
-                strokeColor: root.alpha(root.colorB, 0.4)
-                strokeWidth: 0.8
-                fillColor: "transparent"
-                PathPolyline { path: root.style === "stars" ? root.ptsB : [] }
-            }
-            ShapePath {
-                strokeColor: root.alpha(root.colorA, 0.55)
-                strokeWidth: 0.9
-                fillColor: "transparent"
-                joinStyle: ShapePath.BevelJoin
-                PathPolyline { path: root.style === "stars" ? root.ptsA : [] }
-            }
-            ShapePath {
-                strokeColor: root.colorA
-                strokeWidth: 2.6
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                PathMultiline { paths: root.style === "stars" ? root.starPaths(root.ptsA, root.winA) : [] }
-            }
-        }
-
-        // sounder: a solid seabed profile with a crest line, series B dashed
-        Shape {
-            visible: root.style === "sounder"
-            anchors.fill: parent
-            ShapePath {
-                strokeColor: "transparent"
-                fillColor: root.alpha(root.colorA, 0.2)
-                PathPolyline { path: root.style === "sounder" ? root.areaA : [] }
-            }
-            ShapePath {
-                strokeColor: root.alpha(root.colorB, 0.7)
-                strokeWidth: 1
-                fillColor: "transparent"
-                strokeStyle: ShapePath.DashLine
-                dashPattern: [3, 3]
-                PathPolyline { path: root.style === "sounder" ? root.ptsB : [] }
-            }
-            ShapePath {
-                strokeColor: root.colorA
-                strokeWidth: 1.4
-                fillColor: "transparent"
-                joinStyle: ShapePath.MiterJoin
-                PathPolyline { path: root.style === "sounder" ? root.ptsA : [] }
-            }
-        }
-
-        // newest sample, plain square for the non-line skins
-        Rectangle {
-            visible: root.style !== "line" && root.ptsA.length > 1
-            readonly property var head: root.ptsA.length > 0 ? root.ptsA[root.ptsA.length - 1] : Qt.point(0, 0)
-            x: head.x - 2.5
-            y: head.y - 2.5
-            width: 5
-            height: 5
-            color: root.style === "sounder" ? root.colHeadSounder : "#ffffff"
-        }
-
-        // pulsing head marker on the newest sample
+        // the data paints in through this window; `content` keeps its full size inside it
         Item {
-            visible: root.ptsA.length > 1 && root.style === "line"
-            readonly property var head: root.ptsA.length > 0 ? root.ptsA[root.ptsA.length - 1] : Qt.point(0, 0)
-            x: head.x
-            y: head.y
+            id: revealClip
+            clip: true
+            visible: root.tPlot > 0          // a zero-size clip rect would mean "no clip" in Qt
+            x: root.fxStyle === "warp" ? plot.width * (1 - root.tPlot) / 2 : 0
+            y: root.fxStyle === "dive" ? plot.height * (1 - root.tPlot) : 0
+            width: root.fxStyle === "dive" ? plot.width : plot.width * root.tPlot
+            height: root.fxStyle === "dive" ? plot.height * root.tPlot : plot.height
 
-            Rectangle {
-                width: 14
-                height: 14
-                radius: 7
-                x: -7
-                y: -7
-                color: "transparent"
-                border.color: root.colorA
-                border.width: 1
-                opacity: 0.55 * (1.0 - Theme.pulse(3, 0))
-                scale: 0.5 + 1.0 * Theme.pulse(3, 0)
+            Item {
+                x: -revealClip.x
+                y: -revealClip.y
+                width: plot.width
+                height: plot.height
+
+                // 10-sample time ticks, drawn under the data
+                Repeater {
+                    model: root.tickXs
+                    Rectangle {
+                        required property var modelData
+                        x: Math.round(modelData)
+                        width: 1
+                        height: plot.height
+                        color: Theme.fg
+                        opacity: 0.05
+                    }
+                }
+
+                // red rail where "bad" starts
+                Shape {
+                    visible: root.warnLevel >= 0
+                    anchors.fill: parent
+                    ShapePath {
+                        strokeColor: root.alpha(Theme.accentRed, 0.45)
+                        strokeWidth: 1
+                        fillColor: "transparent"
+                        strokeStyle: ShapePath.DashLine
+                        dashPattern: [2, 3]
+                        startX: 0
+                        startY: Math.round((plot.height - 1) - root.warnLevel * (plot.height - 4)) + 0.5
+                        PathLine { x: plot.width; y: Math.round((plot.height - 1) - root.warnLevel * (plot.height - 4)) + 0.5 }
+                    }
+                }
+
+                // bars: one flat column per sample, coloured by how bad the reading was
+                Shape {
+                    visible: root.style === "bars"
+                    anchors.fill: parent
+                    ShapePath {
+                        strokeColor: root.colorA
+                        strokeWidth: root.barW
+                        fillColor: "transparent"
+                        capStyle: ShapePath.FlatCap
+                        PathMultiline { paths: root.barsA[0] }
+                    }
+                    ShapePath {
+                        strokeColor: Theme.accentYellow
+                        strokeWidth: root.barW
+                        fillColor: "transparent"
+                        capStyle: ShapePath.FlatCap
+                        PathMultiline { paths: root.barsA[1] }
+                    }
+                    ShapePath {
+                        strokeColor: Theme.accentRed
+                        strokeWidth: root.barW
+                        fillColor: "transparent"
+                        capStyle: ShapePath.FlatCap
+                        PathMultiline { paths: root.barsA[2] }
+                    }
+                    ShapePath {
+                        strokeColor: root.alpha(root.colorB, 0.95)
+                        strokeWidth: 1
+                        fillColor: "transparent"
+                        joinStyle: ShapePath.MiterJoin
+                        PathPolyline { path: root.barsB }
+                    }
+                }
+
+                // line: a plain 1px trace with a flat wash under it
+                Shape {
+                    visible: root.style === "line"
+                    anchors.fill: parent
+                    layer.enabled: visible
+                    layer.samples: 4
+                    ShapePath {
+                        strokeColor: "transparent"
+                        fillColor: root.alpha(root.colorA, 0.10)
+                        PathPolyline { path: root.areaA }
+                    }
+                    ShapePath {
+                        strokeColor: root.alpha(root.colorB, 0.9)
+                        strokeWidth: 1
+                        fillColor: "transparent"
+                        joinStyle: ShapePath.MiterJoin
+                        PathPolyline { path: root.ptsB }
+                    }
+                    ShapePath {
+                        strokeColor: root.colorA
+                        strokeWidth: 1.25
+                        fillColor: "transparent"
+                        joinStyle: ShapePath.MiterJoin
+                        PathPolyline { path: root.ptsA }
+                    }
+                }
+
+                // stars: a hairline trace, with a point only where the reading peaked
+                Shape {
+                    visible: root.style === "stars"
+                    anchors.fill: parent
+                    layer.enabled: visible
+                    layer.samples: 4
+                    ShapePath {
+                        strokeColor: root.alpha(root.colorB, 0.55)
+                        strokeWidth: 1
+                        fillColor: "transparent"
+                        PathPolyline { path: root.ptsB }
+                    }
+                    ShapePath {
+                        strokeColor: root.alpha(root.colorA, 0.75)
+                        strokeWidth: 1
+                        fillColor: "transparent"
+                        joinStyle: ShapePath.BevelJoin
+                        PathPolyline { path: root.ptsA }
+                    }
+                    ShapePath {
+                        strokeColor: root.colorA
+                        strokeWidth: 3
+                        fillColor: "transparent"
+                        capStyle: ShapePath.RoundCap
+                        PathMultiline { paths: root.style === "stars" ? root.starPaths(root.ptsA, root.winA, root.scaleMax) : [] }
+                    }
+                }
+
+                // sounder: a solid profile with a crest line; the second series is dashed
+                Shape {
+                    visible: root.style === "sounder"
+                    anchors.fill: parent
+                    ShapePath {
+                        strokeColor: "transparent"
+                        fillColor: root.alpha(root.colorA, 0.20)
+                        PathPolyline { path: root.areaA }
+                    }
+                    ShapePath {
+                        strokeColor: root.alpha(root.colorB, 0.75)
+                        strokeWidth: 1
+                        fillColor: "transparent"
+                        strokeStyle: ShapePath.DashLine
+                        dashPattern: [3, 3]
+                        PathPolyline { path: root.ptsB }
+                    }
+                    ShapePath {
+                        strokeColor: root.colorA
+                        strokeWidth: 1.25
+                        fillColor: "transparent"
+                        joinStyle: ShapePath.MiterJoin
+                        PathPolyline { path: root.ptsA }
+                    }
+                }
+
+                // "now": a still marker on the newest sample (the bars' last column already is one)
+                Rectangle {
+                    visible: root.style !== "bars" && root.ptsA.length > 1
+                    readonly property var head: root.ptsA.length > 0 ? root.ptsA[root.ptsA.length - 1] : Qt.point(0, 0)
+                    x: head.x - 1.5
+                    y: head.y - 1.5
+                    width: 3
+                    height: 3
+                    color: Theme.fg
+                }
             }
-            Rectangle {
-                width: 5
-                height: 5
-                x: -2.5
-                y: -2.5
-                color: "#ffffff"
-            }
+        }
+
+        // leading edge while the data scans in (crt only)
+        Rectangle {
+            visible: root.crt && root.tPlot > 0 && root.tPlot < 1
+            x: plot.width * root.tPlot - 1
+            width: 1
+            height: plot.height
+            color: root.colorA
         }
 
         // scrub crosshair and point markers
         Rectangle {
             visible: root.scrubbing
-            x: root.scrubPtA.x
+            x: Math.round(root.scrubX)
             width: 1
             height: plot.height
-            color: "#ffffff"
+            color: Theme.fg
             opacity: 0.35
         }
         Rectangle {
             visible: root.scrubbing
-            x: root.scrubPtA.x - 3.5
-            y: root.scrubPtA.y - 3.5
-            width: 7
-            height: 7
-            radius: 3.5
+            x: root.scrubX - 3
+            y: root.scrubYA - 3
+            width: 6
+            height: 6
+            radius: 3
             color: root.colorA
-            border.color: "#ffffff"
+            border.color: Theme.fg
             border.width: 1
         }
         Rectangle {
             visible: root.scrubbing && root.hasB
-            x: root.scrubPtB.x - 3
-            y: root.scrubPtB.y - 3
-            width: 6
-            height: 6
-            radius: 3
+            x: root.scrubX - 2.5
+            y: root.scrubYB - 2.5
+            width: 5
+            height: 5
+            radius: 2.5
             color: root.colorB
-            border.color: "#ffffff"
+            border.color: Theme.fg
             border.width: 1
-        }
-
-        ScanBeam {
-            visible: root.style === "line"
-            beamColor: root.colorA
-            beamHeight: 18
-            peak: 0.07
-            speed: 1
-            offset: root.bootDelay / 1800.0
         }
     }
 
-    // ---- tooltip (outside the plot clip so it can overhang) ------------------------------------------
+    // ---- tooltip (outside the plot so it can overhang) ------------------------------------------------
     Rectangle {
-        id: tip
         visible: root.scrubbing
         z: 9
         color: Qt.rgba(0.02, 0.03, 0.04, 0.96)
-        border.color: root.colorA
+        border.color: root.alpha(Theme.fg, 0.30)
         border.width: 1
         width: tipText.implicitWidth + 12
         height: tipText.implicitHeight + 6
-        x: Math.max(4, Math.min(root.width - width - 4, plot.x + root.scrubPtA.x - width / 2))
+        x: Math.max(4, Math.min(root.width - width - 4, plot.x + root.scrubX - width / 2))
         y: plot.y + 2
 
         Text {
@@ -642,19 +627,19 @@ Rectangle {
         }
     }
 
-    // ---- click flash -----------------------------------------------------------------------------------
+    // ---- one-shot flash: on hold/resume and when an alert starts -----------------------------------------
     Rectangle {
-        id: clickFlash
+        id: flash
         anchors.fill: parent
         radius: root.radius
-        color: root.colorA
+        color: root.alert ? root.statusColor : root.colorA
         opacity: 0
         z: 7
     }
     SequentialAnimation {
-        id: clickFlashAnim
-        NumberAnimation { target: clickFlash; property: "opacity"; from: 0.0; to: 0.30; duration: 40 }
-        NumberAnimation { target: clickFlash; property: "opacity"; to: 0.0; duration: 260; easing.type: Easing.OutCubic }
+        id: flashAnim
+        NumberAnimation { target: flash; property: "opacity"; from: 0.0; to: 0.20; duration: 40 }
+        NumberAnimation { target: flash; property: "opacity"; to: 0.0; duration: 320; easing.type: Easing.OutCubic }
     }
 
     MouseArea {
@@ -670,7 +655,7 @@ Rectangle {
             if (mouse.button === Qt.RightButton) {
                 root.windowIndex = 1;
                 if (root.paused) root.togglePause();
-                else clickFlashAnim.restart();
+                else flashAnim.restart();
             } else {
                 root.togglePause();
             }

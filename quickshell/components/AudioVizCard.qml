@@ -110,7 +110,7 @@ Rectangle {
     Component.onCompleted: root._applyPower()
 
     // frame
-    readonly property real reticle: Lingo.fx.reticles ? 7 + 6 * Theme.pulse(2, 0.2) : 0
+    readonly property real reticle: Lingo.fx.reticles ? 8 : 0
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: root.reticle; height: 2; color: root.accent; z: 5 }
     Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 2; height: root.reticle; color: root.accent; z: 5 }
     Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: root.reticle; height: 2; color: Theme.accentCyan; z: 5 }

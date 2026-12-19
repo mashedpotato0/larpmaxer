@@ -18,7 +18,8 @@
         "streamGlyphs": "0123456789ABCDEF",
         "streamDir": 1,
         "streamDrift": 0,
-        "graphStyle": "bars"
+        "graphStyle": "bars",
+        "ambient": false
       },
       "hypr": {
         "curve": [

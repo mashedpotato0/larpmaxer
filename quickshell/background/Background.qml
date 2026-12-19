@@ -313,7 +313,7 @@ PanelWindow {
         border.color: Qt.rgba(Theme.accentGreen.r, Theme.accentGreen.g, Theme.accentGreen.b, 0.25 + 0.45 * Theme.pulse(1, 0))
 
         // corner reticles that breathe in and out
-        readonly property real reticle: Lingo.fx.reticles ? 10 + 8 * Theme.pulse(2, 0) : 0
+        readonly property real reticle: Lingo.fx.reticles ? 12 : 0
         Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: clockContainer.reticle; height: 2; color: Theme.accentGreen }
         Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 2; height: clockContainer.reticle; color: Theme.accentGreen }
         Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: clockContainer.reticle; height: 2; color: Theme.accentCyan }
@@ -402,13 +402,15 @@ PanelWindow {
         height: root.cardH
         title: Lingo.s.wCpu
         kind: "percent"
-        tag: "0x" + SystemInfoService.cpuUsage.toString(16).toUpperCase().padStart(2, "0")
         seriesA: MetricsHistory.cpu
-        colorA: root.level(SystemInfoService.cpuUsage, 50, 80)
+        colorA: Theme.accentGreen
+        readoutColor: root.level(SystemInfoService.cpuUsage, 50, 80)
         readout: SystemInfoService.cpuUsage + "%"
-        status: root.label(SystemInfoService.cpuUsage, 50, 80)
-        statusColor: colorA
+        status: Lingo.s.critical
+        statusColor: Theme.accentRed
+        alert: SystemInfoService.cpuUsage >= 80
         critical: SystemInfoService.cpuUsage >= 80
+        cautionLevel: 0.5
         warnLevel: 0.8
         subLeft: Lingo.s.tShort + SystemInfoService.cpuTemp + "C"
         subRight: Lingo.s.peak + Math.round(peak)
@@ -430,13 +432,15 @@ PanelWindow {
         height: root.cardH
         title: Lingo.s.wMem
         kind: "percent"
-        tag: SystemInfoService.ramUsedGb.toFixed(1) + "G"
         seriesA: MetricsHistory.ram
-        colorA: root.level(SystemInfoService.ramPercent, 65, 85)
+        colorA: Theme.accentGreen
+        readoutColor: root.level(SystemInfoService.ramPercent, 65, 85)
         readout: SystemInfoService.ramPercent + "%"
-        status: root.label(SystemInfoService.ramPercent, 65, 85)
-        statusColor: colorA
+        status: Lingo.s.critical
+        statusColor: Theme.accentRed
+        alert: SystemInfoService.ramPercent >= 85
         critical: SystemInfoService.ramPercent >= 85
+        cautionLevel: 0.65
         warnLevel: 0.85
         subLeft: SystemInfoService.ramUsedGb.toFixed(1) + "/" + SystemInfoService.ramTotalGb.toFixed(1) + "GB"
         subRight: Lingo.s.peak + Math.round(peak)
@@ -460,7 +464,6 @@ PanelWindow {
         kind: "rate"
         tipLabelA: "RX"
         tipLabelB: "TX"
-        tag: Lingo.s.rxtx
         seriesA: MetricsHistory.rx
         seriesB: MetricsHistory.tx
         colorA: Theme.accentCyan
@@ -468,8 +471,9 @@ PanelWindow {
         autoScale: true
         floorMax: 100 * 1024
         readout: SystemInfoService.netRxText
-        status: SystemInfoService.networkConnected ? Lingo.s.linked : Lingo.s.offline
-        statusColor: SystemInfoService.networkConnected ? Theme.accentCyan : Theme.accentRed
+        status: Lingo.s.offline
+        statusColor: Theme.accentRed
+        alert: !SystemInfoService.networkConnected
         critical: !SystemInfoService.networkConnected
         subLeft: Lingo.s.rx + SystemInfoService.netRxText
         subRight: Lingo.s.tx + SystemInfoService.netTxText
@@ -491,14 +495,16 @@ PanelWindow {
         height: root.cardH
         title: Lingo.s.wTherm
         kind: "temp"
-        tag: Lingo.s.upSp + SystemInfoService.uptimeLabel
         seriesA: MetricsHistory.temp
         colorA: Theme.accentCyan
+        readoutColor: SystemInfoService.cpuTemp >= 85 ? Theme.accentRed : (SystemInfoService.cpuTemp >= 72 ? Theme.accentYellow : Theme.accentCyan)
         readout: SystemInfoService.cpuTemp + "C"
-        status: SystemInfoService.cpuTemp >= 85 ? Lingo.s.critical : (SystemInfoService.cpuTemp >= 72 ? Lingo.s.hot : Lingo.s.cool)
-        statusColor: SystemInfoService.cpuTemp >= 85 ? Theme.accentRed : (SystemInfoService.cpuTemp >= 72 ? Theme.accentYellow : Theme.accentCyan)
+        status: Lingo.s.critical
+        statusColor: Theme.accentRed
+        alert: SystemInfoService.cpuTemp >= 85
         critical: SystemInfoService.cpuTemp >= 85
         floorMax: 100
+        cautionLevel: 0.72
         warnLevel: 0.85
         subLeft: Lingo.s.tjmax
         subRight: Lingo.s.peak + Math.round(peak)
@@ -522,15 +528,17 @@ PanelWindow {
         kind: "percent"
         tipLabelA: "iGPU"
         tipLabelB: "dGPU"
-        tag: SystemInfoService.gpuDgpuActive ? (Lingo.s.nv + SystemInfoService.gpuDgpuTemp + "C") : Lingo.s.cold
         seriesA: MetricsHistory.igpu
         seriesB: MetricsHistory.dgpu
-        colorA: root.level(SystemInfoService.gpuIgpuUsage, 65, 90)
+        colorA: Theme.accentGreen
         colorB: Theme.accentCyan
+        readoutColor: root.level(SystemInfoService.gpuIgpuUsage, 65, 90)
         readout: SystemInfoService.gpuUsage + "%"
-        status: SystemInfoService.gpuDgpuActive ? ("dGPU:" + SystemInfoService.gpuDgpuUsage + "%") : "iGPU"
-        statusColor: SystemInfoService.gpuDgpuActive ? Theme.accentCyan : root.level(SystemInfoService.gpuIgpuUsage, 65, 90)
+        status: SystemInfoService.gpuTemp >= 88 ? Lingo.s.critical : (Lingo.s.nv + SystemInfoService.gpuDgpuUsage + "%")
+        statusColor: SystemInfoService.gpuTemp >= 88 ? Theme.accentRed : Theme.accentCyan
+        alert: SystemInfoService.gpuTemp >= 88 || SystemInfoService.gpuDgpuActive
         critical: SystemInfoService.gpuTemp >= 88
+        cautionLevel: 0.65
         warnLevel: 0.85
         subLeft: "i:" + SystemInfoService.gpuIgpuUsage + "%(" + SystemInfoService.gpuIgpuTemp + "C)"
         subRight: SystemInfoService.gpuDgpuActive ? ("V:" + SystemInfoService.gpuDgpuVramUsedMb + "M") : ("V:" + SystemInfoService.gpuIgpuVramUsedMb + "M")

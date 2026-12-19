@@ -17,7 +17,8 @@ Item {
     height: 2
     clip: true
     enabled: false
-    visible: Theme.fxRunning
+    // looping comets are opt-in per skin (lingo.json fx.ambient); off by default
+    visible: Theme.fxRunning && Lingo.fx.ambient === true
 
     readonly property real t0: (((Theme.phase * root.speed + root.offset) % 1.0) + 1.0) % 1.0
     readonly property real t: root.reverse ? (1.0 - t0) : t0

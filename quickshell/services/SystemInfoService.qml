@@ -112,6 +112,9 @@ Item {
         return "ethernet";
     }
 
+    // fired once per telemetry line (~1 Hz): MetricsHistory records exactly these samples
+    signal telemetryTick()
+
     function _applyTelemetryLine(line) {
         if (!line || line.length === 0) return;
         try {
@@ -142,6 +145,7 @@ Item {
             if (d.runq !== undefined) root.runQueueCount = d.runq;
             if (d.tasks !== undefined) root.totalTaskCount = d.tasks;
             if (d.procs !== undefined) root.procLogs = d.procs;
+            root.telemetryTick();
         } catch (e) {}
     }
 

@@ -196,7 +196,7 @@ Rectangle {
 
     // always-on shimmer for panels
     EdgeSweep {
-        visible: root.shimmer && Theme.fxRunning
+        visible: root.shimmer && Theme.fxRunning && Lingo.fx.ambient === true
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -206,7 +206,7 @@ Rectangle {
         z: 6
     }
     EdgeSweep {
-        visible: root.shimmer && Theme.fxRunning
+        visible: root.shimmer && Theme.fxRunning && Lingo.fx.ambient === true
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
