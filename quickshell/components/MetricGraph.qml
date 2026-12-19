@@ -42,6 +42,10 @@ Rectangle {
     readonly property var windowOptions: [45, 90, 180, 360]    // samples, 0.5 s each
     readonly property var windowLabels: ["22s", "45s", "90s", "3m"]
     property int windowIndex: 1
+
+    // how the plot is drawn, per skin (lingo.json fx.graphStyle): line | bars | stars | sounder
+    readonly property color colHeadSounder: Theme.accentYellow
+    readonly property string style: Lingo.fx.graphStyle || "line"
     readonly property int windowSize: root.windowOptions[root.windowIndex]
 
     property bool paused: false
@@ -97,6 +101,36 @@ Rectangle {
             v = Math.max(0, Math.min(1, v));
             out.push(Qt.point(x0 + i * dx, (h - 2) - v * (h - 6)));
         }
+        return out;
+    }
+
+    // LED-meter columns, newest on the right; each column holds the peak of the samples it covers
+    function barPaths(arr, w, h, top, pitch) {
+        const n = arr.length;
+        const out = [];
+        const cols = Math.floor(w / pitch);
+        if (n < 2 || cols < 2 || top <= 0 || h <= 0) return out;
+        const per = root.windowSize / cols;
+        const x0 = w - cols * pitch;
+        for (let c = 0; c < cols; c++) {
+            const a = Math.max(0, Math.floor(n - (cols - c) * per));
+            const b = Math.floor(n - (cols - 1 - c) * per);
+            if (b <= a) continue;
+            let m = 0;
+            for (let i = a; i < b && i < n; i++) m = Math.max(m, arr[i]);
+            const y = (h - 1) - Math.max(0.02, Math.min(1, m / top)) * (h - 3);
+            const x = x0 + c * pitch + pitch / 2;
+            out.push([Qt.point(x, h - 1), Qt.point(x, y)]);
+        }
+        return out;
+    }
+
+    // sample markers: every third point, plus the highest one
+    function starPaths(pts, arr) {
+        const out = [];
+        let hi = -1, hv = -1;
+        for (let i = 0; i < pts.length; i++) if (arr[i] > hv) { hv = arr[i]; hi = i; }
+        for (let i = pts.length - 1; i >= 0; i -= 3) if (i !== hi) out.push([pts[i], Qt.point(pts[i].x + 0.01, pts[i].y)]);
         return out;
     }
 
@@ -171,6 +205,7 @@ Rectangle {
     Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: 2; height: root.reticle; color: Theme.accentCyan; z: 5 }
 
     EdgeSweep {
+        visible: root.style === "line"
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -181,6 +216,7 @@ Rectangle {
         z: 5
     }
     EdgeSweep {
+        visible: root.style === "line"
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -357,6 +393,7 @@ Rectangle {
         }
 
         Shape {
+            visible: root.style === "line"
             anchors.fill: parent
             layer.enabled: true
             layer.samples: 4
@@ -414,9 +451,105 @@ Rectangle {
             }
         }
 
+        // ---- skin-specific plots (no glow, no gradient fill) --------------------------------------------
+        readonly property real pitch: Math.max(3, Math.round(plot.width / 36))
+
+        // bars: segmented LED columns, series B as thin solid ticks, peak-hold rail
+        Shape {
+            visible: root.style === "bars"
+            anchors.fill: parent
+            ShapePath {
+                strokeColor: root.alpha(root.colorB, 0.6)
+                strokeWidth: 1.2
+                fillColor: "transparent"
+                capStyle: ShapePath.FlatCap
+                PathMultiline { paths: root.style === "bars" ? root.barPaths(root.winB, plot.width, plot.height, root.scaleMax, plot.pitch) : [] }
+            }
+            ShapePath {
+                strokeColor: root.colorA
+                strokeWidth: plot.pitch * 0.6
+                fillColor: "transparent"
+                capStyle: ShapePath.FlatCap
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [1.1, 0.5]
+                PathMultiline { paths: root.style === "bars" ? root.barPaths(root.winA, plot.width, plot.height, root.scaleMax, plot.pitch) : [] }
+            }
+        }
+        Rectangle {
+            visible: root.style === "bars" && root.peak > 0
+            y: (plot.height - 2) - Math.min(1, root.peak / root.scaleMax) * (plot.height - 6)
+            width: plot.width
+            height: 1
+            color: root.colorA
+            opacity: 0.55
+        }
+
+        // stars: a thin constellation line with a dot on every third sample
+        Shape {
+            visible: root.style === "stars"
+            anchors.fill: parent
+            ShapePath {
+                strokeColor: root.alpha(root.colorB, 0.4)
+                strokeWidth: 0.8
+                fillColor: "transparent"
+                PathPolyline { path: root.style === "stars" ? root.ptsB : [] }
+            }
+            ShapePath {
+                strokeColor: root.alpha(root.colorA, 0.55)
+                strokeWidth: 0.9
+                fillColor: "transparent"
+                joinStyle: ShapePath.BevelJoin
+                PathPolyline { path: root.style === "stars" ? root.ptsA : [] }
+            }
+            ShapePath {
+                strokeColor: root.colorA
+                strokeWidth: 2.6
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                PathMultiline { paths: root.style === "stars" ? root.starPaths(root.ptsA, root.winA) : [] }
+            }
+        }
+
+        // sounder: a solid seabed profile with a crest line, series B dashed
+        Shape {
+            visible: root.style === "sounder"
+            anchors.fill: parent
+            ShapePath {
+                strokeColor: "transparent"
+                fillColor: root.alpha(root.colorA, 0.2)
+                PathPolyline { path: root.style === "sounder" ? root.areaA : [] }
+            }
+            ShapePath {
+                strokeColor: root.alpha(root.colorB, 0.7)
+                strokeWidth: 1
+                fillColor: "transparent"
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [3, 3]
+                PathPolyline { path: root.style === "sounder" ? root.ptsB : [] }
+            }
+            ShapePath {
+                strokeColor: root.colorA
+                strokeWidth: 1.4
+                fillColor: "transparent"
+                joinStyle: ShapePath.MiterJoin
+                PathPolyline { path: root.style === "sounder" ? root.ptsA : [] }
+            }
+        }
+
+        // newest sample, plain square for the non-line skins
+        Rectangle {
+            visible: root.style !== "line" && root.ptsA.length > 1
+            readonly property var head: root.ptsA.length > 0 ? root.ptsA[root.ptsA.length - 1] : Qt.point(0, 0)
+            x: head.x - 2.5
+            y: head.y - 2.5
+            width: 5
+            height: 5
+            color: root.style === "sounder" ? root.colHeadSounder : "#ffffff"
+        }
+
         // pulsing head marker on the newest sample
         Item {
-            visible: root.ptsA.length > 1
+            visible: root.ptsA.length > 1 && root.style === "line"
             readonly property var head: root.ptsA.length > 0 ? root.ptsA[root.ptsA.length - 1] : Qt.point(0, 0)
             x: head.x
             y: head.y
@@ -475,6 +608,7 @@ Rectangle {
         }
 
         ScanBeam {
+            visible: root.style === "line"
             beamColor: root.colorA
             beamHeight: 18
             peak: 0.07

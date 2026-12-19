@@ -17,7 +17,8 @@
         "stepMs": 28,
         "streamGlyphs": "0123456789ABCDEF",
         "streamDir": 1,
-        "streamDrift": 0
+        "streamDrift": 0,
+        "graphStyle": "bars"
       },
       "hypr": {
         "curve": [
@@ -416,7 +417,8 @@
         "stepMs": 40,
         "streamGlyphs": "·.*✦✧",
         "streamDir": 1,
-        "streamDrift": 260
+        "streamDrift": 260,
+        "graphStyle": "stars"
       },
       "hypr": {
         "curve": [
@@ -754,7 +756,11 @@
         "b070": "HORIZON BREACHED",
         "b071": "C0GN1T10N_ASSIMILATED, ",
         "b072": "ESCAPE_VELOCITY > c  //  SECTOR 0x",
-        "b073": "  //  WELCOME TO THE VOID"
+        "b073": "  //  WELCOME TO THE VOID",
+        "gaugeRange": "RANGE",
+        "unitRange": "Rs",
+        "gaugeDilation": "DILATION",
+        "gaugeTidal": "TIDAL"
       }
     },
     "abyss": {
@@ -818,7 +824,8 @@
         "stepMs": 48,
         "streamGlyphs": "°○◌o·",
         "streamDir": -1,
-        "streamDrift": 0
+        "streamDrift": 0,
+        "graphStyle": "sounder"
       },
       "hypr": {
         "curve": [
@@ -1151,7 +1158,10 @@
         "b065": "CONTACT BELOW",
         "b066": "HOLD_YOUR_BREATH, ",
         "b067": "BEARING 270  //  SIGNATURE 0x",
-        "b068": "  //  IT HEARD THE PING"
+        "b068": "  //  IT HEARD THE PING",
+        "gaugeDepth": "DEPTH",
+        "gaugePressure": "PRESSURE",
+        "gaugeHull": "HULL STRESS"
       }
     }
   }
